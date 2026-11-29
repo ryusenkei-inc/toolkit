@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- `Retention` takes an optional `erasedOn: 'account_deletion'` next to any period (`{ days: 90, erasedOn: 'account_deletion' }`). The retention article adds that the information is also erased when the account is deleted. `retentionDaysOf` still returns the days. Existing declarations work unchanged.
+
 ## 0.13.1
 
 ### Fixed

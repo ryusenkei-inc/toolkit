@@ -9,8 +9,10 @@ import { voiceOf } from './voice.ts';
  * - `months`: 外部のサービスの保存の期間が月で決まっているとき（例: 3か月で消えるログ）
  * - `until: 'request'`: 利用者からの削除のお申し出まで
  * - `until: 'purpose'`: 利用目的の達成に必要な期間（期限を決めずに、目的を終えたら消す情報）
+ * - `erasedOn: 'account_deletion'`: どの期間にも加えて、アカウントの削除と同時に消す。期間の判定は変えない
  */
-export type Retention = Readonly<{ days: number }> | Readonly<{ months: number }> | Readonly<{ until: 'request' | 'purpose' }>;
+export type Retention = (Readonly<{ days: number }> | Readonly<{ months: number }> | Readonly<{ until: 'request' | 'purpose' }>) &
+  Readonly<{ erasedOn?: 'account_deletion' }>;
 
 /** 集める情報 */
 export type CollectedItem = Readonly<{
@@ -79,6 +81,11 @@ const JAPAN = '日本';
 
 /** 保管期間の表示（365日の倍数は年、それ以外は日、月は月） */
 export function retentionText(retention: Retention): string {
+  const period = periodText(retention);
+  return retention.erasedOn === 'account_deletion' ? `${period}（アカウントを削除したときは、削除と同時に消去する）` : period;
+}
+
+function periodText(retention: Retention): string {
   if ('until' in retention) return retention.until === 'request' ? '利用者からの削除のお申し出まで' : '利用目的の達成に必要な期間';
   if ('months' in retention) return `${retention.months}か月間`;
   const { days } = retention;
