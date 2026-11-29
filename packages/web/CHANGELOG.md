@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.15.0
+
+Absolute URLs have no trailing slash on every page, including the top.
+
+### Changed
+
+- `absoluteUrl` and `canonicalUrl` return the top without a trailing slash. `sitemapXml` with `origin` writes the top the same way.
+- The `trailingSlash` option of `absoluteUrl` and `canonicalUrl` is removed.
+
+| Before | After |
+| --- | --- |
+| `canonicalUrl(origin, '/')` → `https://example.com/` | `https://example.com` |
+| `canonicalUrl(origin, '/', { trailingSlash: false })` | `canonicalUrl(origin, '/')` |
+| `absoluteUrl(origin, '/?a=1')` → `https://example.com/?a=1` | `https://example.com?a=1` |
+
 ## 0.14.0
 
 ### Added

@@ -712,7 +712,7 @@ new Response(robotsTxt({ sitemaps: [`${origin}/sitemap.xml`] }), { headers: { 'c
 | Function | Returns |
 | --- | --- |
 | `canonicalPath(pathname)` | The path without query, fragment, `.html`, a trailing `/index`, or a trailing slash. The top is `/` |
-| `canonicalUrl(origin, pathname, { trailingSlash? })`, `absoluteUrl(origin, path, ...)` | An absolute URL. The top is `https://example.com/`, or `https://example.com` with `trailingSlash: false` |
+| `canonicalUrl(origin, pathname)`, `absoluteUrl(origin, path)` | An absolute URL without a trailing slash on every page, including the top (`https://example.com`) |
 | `normalizeUrl(url, options)` | The URL without `www.` and without a trailing slash, keeping the query (`/` stays) |
 | `canonicalRedirect(request, options)` | A 301 to `normalizeUrl` when the URL differs, otherwise `null`. Only for GET and HEAD |
 | `metaTags(input)` | `HeadTag[]` (`{ tag: 'title', text }` or `{ tag: 'meta' \| 'link', attrs }`) for your framework's head component |

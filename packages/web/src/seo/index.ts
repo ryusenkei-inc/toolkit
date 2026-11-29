@@ -17,15 +17,15 @@ export function canonicalPath(pathname: string): string {
 
 /**
  * 絶対 URL。`path` はルートからのパスか絶対 URL
- * - `trailingSlash: false` はトップも `https://example.com` にする（既定はトップだけ `https://example.com/`）
+ * - 全ページで末尾のスラッシュなし（トップは `https://example.com`）
  */
-export function absoluteUrl(origin: Origin, path: string, options: Readonly<{ trailingSlash?: boolean }> = {}): string {
-  const url = new URL(path, origin).href;
-  return options.trailingSlash === false && new URL(url).pathname === '/' && !/[?#]/.test(url) ? url.replace(/\/$/, '') : url;
+export function absoluteUrl(origin: Origin, path: string): string {
+  const url = new URL(path, origin);
+  return url.pathname === '/' ? url.href.replace(`${url.origin}/`, url.origin) : url.href;
 }
 
-/** 正規の URL（`canonicalPath` を `origin` で絶対 URL にしたもの） */
-export const canonicalUrl = (origin: Origin, pathname: string, options: Readonly<{ trailingSlash?: boolean }> = {}): string => absoluteUrl(origin, canonicalPath(pathname), options);
+/** 正規の URL（`canonicalPath` を `origin` で絶対 URL にしたもの、末尾のスラッシュなし） */
+export const canonicalUrl = (origin: Origin, pathname: string): string => absoluteUrl(origin, canonicalPath(pathname));
 
 // URL の正規化の転送（www なし、末尾のスラッシュなし）
 
