@@ -60,6 +60,8 @@ describe('privacyPolicy', () => {
     expect(retentionText({ days: 90 })).toBe('90日間');
     expect(retentionText({ months: 3 })).toBe('3か月間');
     expect(retentionText({ until: 'purpose' })).toBe('利用目的の達成に必要な期間');
+    expect(retentionText({ days: 90, erasedOn: 'account_deletion' })).toBe('90日間（アカウントを削除したときは、削除と同時に消去する）');
+    expect(retentionDaysOf({ collected: [{ name: 'ログインの記録', method: 'ログイン', purposes: ['不正の検知'], retention: { days: 90, erasedOn: 'account_deletion' } }] }, 'ログインの記録')).toBe(90);
   });
 
   it('外部への送信を、送信先と情報と目的で示す', () => {
