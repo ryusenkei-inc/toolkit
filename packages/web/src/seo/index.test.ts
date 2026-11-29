@@ -29,10 +29,12 @@ describe('正規の URL', () => {
     expect(canonicalPath('/about.html?x=1#top')).toBe('/about');
   });
 
-  it('絶対 URL。トップの末尾のスラッシュは選べる', () => {
-    expect(absoluteUrl('https://example.com', '/')).toBe('https://example.com/');
-    expect(absoluteUrl('https://example.com/', '/', { trailingSlash: false })).toBe('https://example.com');
+  it('絶対 URL は全ページで末尾のスラッシュなし（トップも）', () => {
+    expect(absoluteUrl('https://example.com', '/')).toBe('https://example.com');
+    expect(absoluteUrl('https://example.com/', '/?a=1#top')).toBe('https://example.com?a=1#top');
     expect(absoluteUrl(new URL('https://example.com'), '/a b')).toBe('https://example.com/a%20b');
+    expect(canonicalUrl('https://example.com', '/')).toBe('https://example.com');
+    expect(canonicalUrl('https://example.com', '/index.html')).toBe('https://example.com');
     expect(canonicalUrl('https://example.com', '/blog/')).toBe('https://example.com/blog');
   });
 });
@@ -124,7 +126,7 @@ describe('sitemap と robots.txt', () => {
       [
         '<?xml version="1.0" encoding="UTF-8"?>',
         '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
-        '  <url><loc>https://example.com/</loc></url>',
+        '  <url><loc>https://example.com</loc></url>',
         '  <url><loc>https://example.com/a?x=1&amp;y=2</loc><lastmod>2026-11-14</lastmod><priority>0.5</priority></url>',
         '</urlset>',
         '',
