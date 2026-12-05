@@ -432,9 +432,26 @@ What the declaration drives:
 | any service outside 日本 | An article on provision to third parties in foreign countries, and a security-measure line about understanding those countries' rules |
 | `cookies` | The purposes and services that use cookies, or a statement that no cookies or external analytics are used |
 | `accessLog` | An article on the site's own access log (`閲覧の記録`): what is recorded (`items`), why (`purposes`), what is not recorded (`excludes`, for example `IP アドレス` and `Cookie`), that it is not used to identify anyone, and with `keepsAggregates: true`, that aggregate statistics are kept without a time limit. List the log in `collected` too, for its retention |
+| `connectedServices` | One article per service whose API you read the user's data through (for example a Google account connected with OAuth), placed before the third-party provision article: what is read (`items`) and through which API (`api`), the scope of the permission (`permission`), what is not read (`excludes`), the purposes, what is stored and when it is erased (`stored`; empty means nothing is stored), recipients (`providedTo`; without it, only the consent, legal, outsourcing, and business-succession cases), how to disconnect (`disconnect`), the policies followed (`policies`), and a link to a page about the integration (`detailsUrl`). List the data in `collected` too if it belongs in the collected-information and retention articles |
 | `revisions` | `revisedOn` (the latest) and the history |
 
 The standard articles (disclosure, correction and suspension, security measures, contact with the operator table, changes) are always included.
+
+For Google's OAuth brand verification, declare the Google API Services User Data Policy with `limitedUse: true`. The article then states that the data is not used for ads, sold, used for credit decisions, or used to train general AI models, that people do not read it except in the allowed cases, and that the use and transfer of information received from the API adhere to the policy, including the Limited Use requirements:
+
+```ts
+connectedServices: [{
+  name: 'Google',
+  api: 'Google API',
+  method: 'Example への Google アカウントの接続',
+  items: ['利用者が選んだスプレッドシートのセルの値'],
+  permission: '利用者が選んだファイルだけにアクセスできる権限（drive.file）',
+  purposes: ['利用者が選んだ表の取り込みと公開'],
+  stored: [{ name: '暗号化した認可の情報', erasedWhen: '利用者が接続を解除したとき' }],
+  disconnect: ['Example の設定', [{ url: 'https://myaccount.google.com/connections', text: 'Google アカウントのサードパーティのアプリとサービス' }]],
+  policies: [{ name: 'Google API Services User Data Policy', url: 'https://developers.google.com/terms/api-services-user-data-policy', limitedUse: true }],
+}],
+```
 
 Drafting:
 

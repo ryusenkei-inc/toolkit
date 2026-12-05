@@ -113,6 +113,65 @@ describe('privacyPolicy', () => {
     });
   });
 
+  it('外部のサービスの宣言がなければ、ユーザーデータの条を出さない', () => {
+    expect(privacyPolicy({ ...declaration, connectedServices: [] })).toEqual(doc);
+    expect(titles.some((t) => t.includes('ユーザーデータ'))).toBe(false);
+  });
+
+  it('外部のサービスのユーザーデータの条を、第三者提供の条の前に宣言から組み立てる', () => {
+    const connected = privacyPolicy({
+      ...declaration,
+      connectedServices: [
+        {
+          name: 'Google',
+          api: 'Google API',
+          method: 'Example への Google アカウントの接続',
+          items: ['利用者が選んだスプレッドシートのセルの値', '接続した Google アカウントのメールアドレス'],
+          permission: '利用者が選んだファイルだけにアクセスできる権限（drive.file）',
+          excludes: ['利用者が選んでいないファイル'],
+          purposes: ['利用者が選んだ表の取り込みと公開'],
+          stored: [{ name: '暗号化した認可の情報', erasedWhen: '利用者が接続を解除したとき' }],
+          disconnect: ['Example の設定', [{ url: 'https://accounts.example.com/connections', text: 'Google アカウントのサードパーティのアプリとサービス' }]],
+          policies: [{ name: 'Google API Services User Data Policy', url: 'https://developers.example.com/user-data-policy', limitedUse: true }],
+          detailsUrl: 'https://www.example.com/google',
+        },
+      ],
+    });
+    const at = connected.articles.findIndex((a) => a.title === 'Google のユーザーデータの取扱い');
+    expect(connected.articles[at + 1]!.title).toBe('個人情報等の第三者提供');
+    expect(connected.articles[at]).toEqual({
+      title: 'Google のユーザーデータの取扱い',
+      paragraphs: [['当社は、Example への Google アカウントの接続で、Google API を通じて以下の情報を取得します（', { url: 'https://www.example.com/google', text: '連携の説明' }, '）。']],
+      bullets: ['利用者が選んだスプレッドシートのセルの値', '接続した Google アカウントのメールアドレス'],
+      after: [
+        '当社が求める権限は、利用者が選んだファイルだけにアクセスできる権限（drive.file）に限ります。',
+        '当社は、利用者が選んでいないファイルを取得しません。',
+        '当社は、取得した情報を、利用者が選んだ表の取り込みと公開のためにだけ利用します。',
+        '当社は、暗号化した認可の情報を保存し、利用者が接続を解除したときに消去します。',
+        ['利用者は、', 'Example の設定', '、または', { url: 'https://accounts.example.com/connections', text: 'Google アカウントのサードパーティのアプリとサービス' }, 'で接続を解除できます。接続を解除したときは、当社は以後の取得を停止します。'],
+        '当社は、Google のユーザーデータを、広告の配信、データの販売、信用の判断、汎用の AI のモデルの学習に利用しません。',
+        '当社が Google のユーザーデータを第三者に提供するのは、利用者の同意がある場合、セキュリティの確保と法令の遵守のために必要な場合、利用目的の達成に必要な範囲で取扱いを委託する場合、合併その他の事由による事業の承継の場合に限ります。',
+        '当社の従業員は、利用者の同意がある場合、セキュリティの確保と法令の遵守のために必要な場合、個人を特定できない形に集計して運営に利用する場合を除き、Google のユーザーデータを閲覧しません。',
+        ['当社による Google API から受け取った情報の利用と、ほかのアプリへの移転は、Limited Use の要件を含む ', { url: 'https://developers.example.com/user-data-policy', text: 'Google API Services User Data Policy' }, ' に従います。'],
+      ],
+    });
+  });
+
+  it('Limited Use でないポリシー、保存しない、提供先ありの宣言', () => {
+    const [article] = privacyPolicy({
+      ...declaration,
+      connectedServices: [{ name: 'Example', api: 'Example API', method: 'Example の接続', items: ['予定'], purposes: ['予定の表示'], stored: [], providedTo: ['X 社（予定の集計のため）'], disconnect: ['設定'], policies: [{ name: 'Example の規約' }] }],
+    }).articles.filter((a) => a.title === 'Example のユーザーデータの取扱い');
+    expect(article!.paragraphs).toEqual(['当社は、Example の接続で、Example API を通じて以下の情報を取得します。']);
+    expect(article!.after).toEqual([
+      '当社は、取得した情報を、予定の表示のためにだけ利用します。',
+      '当社は、取得した情報を保存しません。',
+      ['利用者は、', '設定', 'で接続を解除できます。接続を解除したときは、当社は以後の取得を停止します。'],
+      '当社は、Example のユーザーデータを、X 社（予定の集計のため）に提供します。このほかに Example のユーザーデータを第三者に提供するのは、利用者の同意がある場合、セキュリティの確保と法令の遵守のために必要な場合、利用目的の達成に必要な範囲で取扱いを委託する場合、合併その他の事由による事業の承継の場合に限ります。',
+      ['当社は、Example のユーザーデータを、', 'Example の規約', 'に従って取り扱います。'],
+    ]);
+  });
+
   it('改定の履歴の最新を revisedOn に', () => {
     expect(privacyPolicy({ ...declaration, revisions: [{ date: '2027-01-01', note: '外部のサービスを追加' }] }).revisedOn).toBe('2027-01-01');
   });

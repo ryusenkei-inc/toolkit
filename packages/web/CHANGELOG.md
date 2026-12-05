@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- `PrivacyDeclaration` takes an optional `connectedServices` (`ConnectedService[]`) for user data read through another service's API, such as a Google account connected with OAuth. Each service gets an article before the third-party provision article: the data read, the permission, the purposes, what is stored and when it is erased, third-party provision, how to disconnect, and the policies followed. A policy with `limitedUse: true` adds the statements that Google's API Services User Data Policy requires, including the Limited Use requirements. Declarations without `connectedServices` produce the same document as before.
+
 ## 0.15.0
 
 Absolute URLs have no trailing slash on every page, including the top.
