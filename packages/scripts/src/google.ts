@@ -4,12 +4,17 @@
 // - ほかの失敗は `UsageError`（`google_api_failed` など）
 import { createSign } from 'node:crypto';
 import { readFileSync } from 'node:fs';
+import { homedir } from 'node:os';
+import { join } from 'node:path';
 import { ConfigError } from '@ryusenkei/core';
 import { execOutputSync } from './exec.ts';
 import { httpFailure, send } from './failure.ts';
 
-/** アクセストークンを返す関数（期限の前に作り直す） */
-export type AccessToken = () => Promise<string>;
+/**
+ * アクセストークンを返す関数（期限の前に作り直す）
+ * - `quotaProject` がある場合（利用者の認証）、API の呼び出しに `x-goog-user-project` で送る。取れなければ `ConfigError`
+ */
+export type AccessToken = (() => Promise<string>) & { quotaProject?: () => string };
 
 export const GOOGLE_SCOPES = {
   /** Search Console（プロパティの追加、sitemap の送信と一覧） */
@@ -56,23 +61,52 @@ export function serviceAccountToken(key: ServiceAccountKey | string, scopes: rea
   };
 }
 
+const QUOTA_PROJECT_HELP = 'gcloud auth application-default set-quota-project <project> で quota project を設定し、gcloud services enable siteverification.googleapis.com searchconsole.googleapis.com で API を有効にする';
+
+/** ADC のファイルの `quota_project_id`（ファイルのほかの項目は読み出さない） */
+function adcQuotaProject(env: Readonly<Record<string, string | undefined>>): string | undefined {
+  const path = env.GOOGLE_APPLICATION_CREDENTIALS
+    ?? (process.platform === 'win32' ? join(env.APPDATA ?? join(homedir(), 'AppData', 'Roaming'), 'gcloud', 'application_default_credentials.json') : join(env.CLOUDSDK_CONFIG ?? join(homedir(), '.config', 'gcloud'), 'application_default_credentials.json'));
+  try {
+    const id = (JSON.parse(readFileSync(path, 'utf8')) as { quota_project_id?: unknown }).quota_project_id;
+    return typeof id === 'string' && id ? id : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 /**
  * gcloud のログインからアクセストークン（`gcloud auth application-default print-access-token`）
  * - Search Console の権限を含めてログインしておく:
  *   `gcloud auth application-default login --scopes=openid,https://www.googleapis.com/auth/cloud-platform,https://www.googleapis.com/auth/webmasters,https://www.googleapis.com/auth/siteverification`
  * - トークンは50分ごとに取り直す
+ * - quota project は ADC のファイルの `quota_project_id`、なければ
+ *   `gcloud config get billing/quota_project`。どちらもなければ `quotaProject()` が `ConfigError`
  */
-export function gcloudAccessToken(options: Readonly<{ now?: () => number; run?: () => string | null }> = {}): AccessToken {
+export function gcloudAccessToken(options: Readonly<{ now?: () => number; run?: () => string | null; quotaProject?: () => string | null | undefined }> = {}): AccessToken {
   const now = options.now ?? Date.now;
   const run = options.run ?? (() => execOutputSync('gcloud', ['auth', 'application-default', 'print-access-token']));
+  const findQuotaProject = options.quotaProject ?? (() => {
+    const fromFile = adcQuotaProject(process.env);
+    if (fromFile) return fromFile;
+    const value = execOutputSync('gcloud', ['config', 'get', 'billing/quota_project']);
+    return value && value !== '(unset)' ? value : null;
+  });
   let cached: { token: string; at: number } | undefined;
-  return async () => {
+  let quota: string | undefined;
+  const token: AccessToken = async () => {
     if (cached && now() - cached.at < 50 * 60_000) return cached.token;
-    const token = run();
-    if (!token) throw new ConfigError('gcloud のトークンを得られない（gcloud auth application-default login でログインする）', { key: 'gcloud' });
-    cached = { token, at: now() };
-    return token;
+    const value = run();
+    if (!value) throw new ConfigError('gcloud のトークンを得られない（gcloud auth application-default login でログインする）', { key: 'gcloud' });
+    cached = { token: value, at: now() };
+    return value;
   };
+  token.quotaProject = () => {
+    quota ??= findQuotaProject() || undefined;
+    if (!quota) throw new ConfigError(`gcloud のログインに quota project がない（${QUOTA_PROJECT_HELP}）`, { key: 'quota_project' });
+    return quota;
+  };
+  return token;
 }
 
 /** 環境変数からアクセストークン: `GOOGLE_APPLICATION_CREDENTIALS`（鍵のファイル）があればサービスアカウント、なければ gcloud のログイン */
@@ -89,12 +123,17 @@ export const domainProperty = (domain: string): string => `sc-domain:${domain}`;
 type ApiOptions = Readonly<{ accessToken: AccessToken; fetch?: typeof fetch }>;
 
 async function googleApi<T>(options: ApiOptions, method: string, url: string, body?: unknown): Promise<T> {
+  // 設定の誤り（quota project がない）は、接続の失敗にしないために送信の前に確かめる
+  const quotaProject = options.accessToken.quotaProject?.();
   const res = await send('Google の API', async () => (options.fetch ?? fetch)(url, {
     method,
-    headers: { authorization: `Bearer ${await options.accessToken()}`, ...(body !== undefined && { 'content-type': 'application/json' }) },
+    headers: { authorization: `Bearer ${await options.accessToken()}`, ...(quotaProject && { 'x-goog-user-project': quotaProject }), ...(body !== undefined && { 'content-type': 'application/json' }) },
     ...(body !== undefined && { body: JSON.stringify(body) }),
     signal: AbortSignal.timeout(30_000),
   }));
+  if (res.status === 403 && (await res.clone().text().catch(() => '')).includes('SERVICE_DISABLED')) {
+    throw new ConfigError(`Google の API が quota project で無効になっている（${QUOTA_PROJECT_HELP}）: ${method} ${new URL(url).pathname}`, { key: 'quota_project' });
+  }
   if (!res.ok) throw await httpFailure(res, 'google_api_failed', `Google の API の失敗: ${method} ${new URL(url).pathname}`);
   const text = await res.text();
   return (text ? JSON.parse(text) : {}) as T;
