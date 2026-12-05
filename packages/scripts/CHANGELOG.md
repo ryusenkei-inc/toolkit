@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.6.1
+
+### Fixed
+
+- `gcloudAccessToken` (and `googleAccessToken` without a key file): Google API calls send the ADC quota project as `x-goog-user-project`. Before, `ryusenkei-search-console` got 403 from the Site Verification API with a gcloud login. The project is read from `quota_project_id` in the ADC file, then from `gcloud config get billing/quota_project`. A service account key does not send the header.
+- Without a quota project, or on 403 `SERVICE_DISABLED`, the call throws `ConfigError` with `gcloud auth application-default set-quota-project <project>` and `gcloud services enable siteverification.googleapis.com searchconsole.googleapis.com`.
+- `AccessToken` has an optional `quotaProject` member.
+
 ## 0.6.0
 
 ### Added

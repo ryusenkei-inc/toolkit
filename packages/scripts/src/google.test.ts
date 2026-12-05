@@ -69,4 +69,25 @@ describe('Search Console の API', () => {
     await expect(addSite('sc-domain:example.com', api(429).options)).rejects.toMatchObject({ name: 'TransientError' });
     await expect(addSite('sc-domain:example.com', api(404).options)).rejects.toMatchObject({ name: 'UsageError', code: 'google_api_failed' });
   });
+
+  it('利用者の認証は x-goog-user-project に quota project を付け、鍵の認証は付けない', async () => {
+    const user = api(200, { token: 't' });
+    await siteVerificationToken('example.com', { ...user.options, accessToken: gcloudAccessToken({ run: () => 'g', quotaProject: () => 'proj-1' }) });
+    expect((user.calls[0]!.init.headers as Record<string, string>)['x-goog-user-project']).toBe('proj-1');
+    const sa = api(200, { token: 't' });
+    await siteVerificationToken('example.com', sa.options);
+    expect(sa.calls[0]!.init.headers).not.toHaveProperty('x-goog-user-project');
+  });
+
+  it('quota project がなければ、設定の手順を示す ConfigError にして、API は呼ばない', async () => {
+    const { calls, options } = api(200);
+    const accessToken = gcloudAccessToken({ run: () => 'g', quotaProject: () => null });
+    await expect(addSite('sc-domain:example.com', { ...options, accessToken })).rejects.toMatchObject({ name: 'ConfigError', message: expect.stringContaining('set-quota-project') });
+    expect(calls).toHaveLength(0);
+  });
+
+  it('403 の SERVICE_DISABLED は、API の有効化の手順を示す ConfigError', async () => {
+    const { options } = api(403, { error: { status: 'PERMISSION_DENIED', details: [{ reason: 'SERVICE_DISABLED' }] } });
+    await expect(addSite('sc-domain:example.com', options)).rejects.toMatchObject({ name: 'ConfigError', message: expect.stringContaining('gcloud services enable') });
+  });
 });

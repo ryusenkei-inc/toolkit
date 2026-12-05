@@ -215,7 +215,14 @@ Credentials are yours to provide; nothing here creates keys:
   gcloud auth application-default login --scopes=openid,https://www.googleapis.com/auth/cloud-platform,https://www.googleapis.com/auth/webmasters,https://www.googleapis.com/auth/siteverification
   ```
 
-  The quota project of the login needs the Site Verification API and the Search Console API enabled.
+  The login needs a quota project, which is sent as `x-goog-user-project` on every call (a service account key does not send it; the key's project is used). It is read from `quota_project_id` in the ADC file, then from `gcloud config get billing/quota_project`. Set it and enable the two APIs on that project:
+
+  ```sh
+  gcloud auth application-default set-quota-project <project>
+  gcloud services enable siteverification.googleapis.com searchconsole.googleapis.com
+  ```
+
+  Without a quota project, or when an API is disabled (403 `SERVICE_DISABLED`), the call throws `ConfigError` with these commands.
 
 ## License check
 
