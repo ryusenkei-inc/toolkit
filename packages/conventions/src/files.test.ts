@@ -22,6 +22,11 @@ describe('sync・drifts', () => {
     expect(readFileSync(join(root, 'pnpm-workspace.yaml'), 'utf8')).toMatch(/packages:\n {2}- apps\/\*\n\n# .*\nminimumReleaseAge: 2880\n/);
   });
 
+  it('mise.toml に gitleaks のバージョンを固定', () => {
+    sync(root);
+    expect(readFileSync(join(root, 'mise.toml'), 'utf8')).toMatch(/^gitleaks = "8\.30\.1"$/m);
+  });
+
   it('改行コードの差は無視', () => {
     sync(root);
     const path = join(root, '.editorconfig');
