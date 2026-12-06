@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.17.0
+
+Requires `@ryusenkei/core` 0.7, whose log fields are typed.
+
+### Changed
+
+- `FailureResponseOptions.context` is an `ErrorContext`: its values are `LogId`, `LogCode`, numbers, booleans, or `null`.
+- `failureResponse` logs a missing setting's name as `key` on the `warn` line, because `serializeError` no longer writes `ConfigError`'s `key`.
+- The form handler's log lines write the form, destination, and request IDs as `LogId` and the failure reason as `LogCode` (`invalid_code` when a destination's error isn't a code).
+
+### Migration
+
+| Before (0.16) | After (0.17) |
+| --- | --- |
+| `failureResponse(e, { context: { stage: 'route' } })` | `failureResponse(e, { context: { stage: logCode('route') } })` |
+| `context: { project: projectId }` | `context: { project: logId(projectId) }` |
+
 ## 0.16.0
 
 ### Added

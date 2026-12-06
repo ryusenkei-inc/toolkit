@@ -58,21 +58,29 @@ Errors are recognized by a `Symbol.for` brand, not by class identity, so `classi
 
 `ErrorReporter` is `{ report(error, context) }`. The default `jsonLogReporter` writes an `error_report` log line. `combineReporters` sends to several reporters, and `reportSafely` swallows a reporter's own failure (logged as `error_report_failed`) so reporting never breaks a response.
 
-`ErrorContext` has `requestId` (a string, or `null` for work with no request such as a scheduled job), `stage`, `method`, `path`, and `status`, and takes other fields too (for example a tenant ID). Keep personal data out of it.
+`ErrorContext` has `requestId` (a `LogId`, or `null` for work with no request such as a scheduled job), `stage`, `method`, `path`, and `status`, and takes other fields too (for example a tenant ID). Its values follow the same rules as log fields. `reportSafely` checks the context like `log` does, so string literals can be passed as they are.
 
 ## Logging
 
 ```ts
-import { log } from '@ryusenkei/core';
+import { log, logId, logTime } from '@ryusenkei/core';
 
-log('warn', 'rate_limit_fallback', { key: 'ip' });
-// {"key":"ip","level":"warn","event":"rate_limit_fallback"}
+log('warn', 'rate_limit_fallback', { key: 'ip', project: logId(project.id), retries: 2, at: logTime(Date.now()), error: e });
+// {"key":"ip","project":"p1","retries":2,"at":"2026-12-07T00:00:00.000Z","error":{"name":"TypeError","stack":["index.js:12:5"]},"level":"warn","event":"rate_limit_fallback"}
 ```
 
-- One JSON line per event. The event is a code, not a sentence.
+- One JSON line per event. The event is a code, not a sentence: a string literal or a `LogCode`.
 - `level` and `event` always win over fields with the same name.
-- `Error` values anywhere in the fields go through `serializeError`: the message is capped at 500 characters, the stack at 8 lines, one level of `cause` is kept, and the error's own fields (such as `key` or `retryAfterSec`) stay.
-- Don't put request bodies or email addresses in the fields.
+- Field values are typed, so personal data and secrets can't reach a log line by accident. A field takes a string literal (or a union of them), a number, a boolean, `null`, a branded string, or an array of these. A plain `string`, a template string with a `string` inside, a `Date`, and objects are type errors.
+
+| Helper | Makes | For |
+| --- | --- | --- |
+| `logId(value)` | `LogId` | IDs (a project, a request, a trace). Never pass an email address or a name as an ID |
+| `logCode(value)` | `LogCode` | Codes held in a variable, or from a library (`ECONNRESET`). Anything but letters, digits, and `_.:-` up to 64 characters becomes `invalid_code` |
+| `logTime(value)` | `LogTime` | A `Date` or epoch milliseconds as ISO 8601. An invalid time is `null` |
+
+- `LogFields` is the checked form that is passed around (`setLogContext`, `ErrorContext`). Its strings are branded values only. `CheckedLogFields<F>` is the check that `log` applies, for wrapping `log` in a generic function.
+- The `error` field takes any value and goes through `serializeError`, which writes only the name, the `code` (a code-like string or a number), the stack frame locations (file, line, and column, up to 8), and one level of `cause`. It never writes the message, the first line of the stack, or the error's own fields (such as `key` or `retryAfterSec`), because messages from libraries can contain values. A value that isn't an `Error` becomes `{ "name": "NonError" }`.
 
 ### Context on every line
 
@@ -81,13 +89,15 @@ log('warn', 'rate_limit_fallback', { key: 'ip' });
 For the common case, `withLogContext` from `@ryusenkei/core/context` keeps the fields in an `AsyncLocalStorage`, so they follow the call through `await`:
 
 ```ts
+import { logId } from '@ryusenkei/core';
 import { withLogContext } from '@ryusenkei/core/context';
 
 export default {
-  fetch: (request, env, ctx) => withLogContext({ requestId: request.headers.get('x-request-id') }, () => handle(request, env, ctx)),
+  fetch: (request, env, ctx) => withLogContext({ requestId: logId(requestIdOf(request)) }, () => handle(request, env, ctx)),
 };
 ```
 
+- The fields follow the same rules as `log`, without `error`.
 - Nested calls add to the outer fields; the inner value wins for the same name.
 - Each call registers its own provider with `setLogContext`, replacing any other.
 - It imports `node:async_hooks`. On Cloudflare Workers, enable the `nodejs_als` or `nodejs_compat` compatibility flag. The root import (`@ryusenkei/core`) doesn't need it.
@@ -137,7 +147,7 @@ From `@ryusenkei/core/trace` (AsyncLocalStorage, like `@ryusenkei/core/context`)
 - Inside a span, every log line carries `traceId` and `spanId`, through `withLogContext`.
 - A thrown error ends the span as `error` and is rethrown.
 - Outside any span, `withSpan` and `tracedFetch` just run. Under an unsampled trace, they create no child spans, but `traceparent` is still sent (with the sampled flag off) and logs still carry the IDs.
-- Attributes go to logs: keep out bodies, queries, and email addresses.
+- Attributes go to logs and aren't checked like log fields: keep out bodies, queries, and email addresses.
 - On Workers, durations count only time spent waiting on I/O, because the clock doesn't advance during CPU work.
 
 ## CSV (`@ryusenkei/core/csv`)

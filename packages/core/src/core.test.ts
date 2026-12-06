@@ -10,6 +10,8 @@ import {
   isTransientError,
   jsonLogReporter,
   log,
+  logCode,
+  logId,
   ok,
   reportSafely,
   serializeError,
@@ -89,14 +91,6 @@ describe('log', () => {
     expect(JSON.parse(String(info.mock.calls[0]![0]))).toEqual({ to: 1, level: 'info', event: 'sent' });
   });
 
-  it('例外は文とスタックを短くし、cause を1段と、例外の項目を残す', () => {
-    const e = new ConfigError('m'.repeat(600), { key: 'K', cause: new Error('c', { cause: new Error('deep') }) });
-    const s = serializeError(e);
-    expect(s).toMatchObject({ name: 'ConfigError', key: 'K', cause: { name: 'Error', message: 'c' } });
-    expect(s.message).toHaveLength(500);
-    expect(s.cause?.cause).toBeUndefined();
-    expect(serializeError('text')).toEqual({ name: 'NonError', message: 'text' });
-  });
 });
 
 describe('印による判定', () => {
@@ -134,8 +128,8 @@ describe('UsageError', () => {
 describe('ログの文脈', () => {
   it('登録した文脈の項目を各行に足し、呼ぶ側の項目と level・event が優先する', () => {
     const info = silence('info');
-    setLogContext(() => ({ traceId: 't1', spanId: 's1', event: 'ctx' }));
-    log('info', 'sent', { spanId: 's2' });
+    setLogContext(() => ({ traceId: logId('t1'), spanId: logId('s1'), event: logCode('ctx') }));
+    log('info', 'sent', { spanId: logId('s2') });
     expect(JSON.parse(String(info.mock.calls[0]![0]))).toEqual({ traceId: 't1', spanId: 's2', level: 'info', event: 'sent' });
   });
 
@@ -158,7 +152,7 @@ describe('ログの文脈', () => {
 
   it('ErrorContext は追加の項目と null の requestId を持てる', () => {
     const error = silence('error');
-    void jsonLogReporter.report(new Error('x'), { requestId: null, project: 'p1', stage: 'queue' });
+    void jsonLogReporter.report(new Error('x'), { requestId: null, project: logId('p1'), stage: logCode('queue') });
     expect(JSON.parse(String(error.mock.calls[0]![0]))).toMatchObject({ event: 'error_report', requestId: null, project: 'p1', stage: 'queue' });
   });
 });

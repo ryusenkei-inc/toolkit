@@ -1,4 +1,4 @@
-import { classifyFailure, jsonLogReporter, log, reportSafely, type ErrorContext, type ErrorReporter } from '@ryusenkei/core';
+import { classifyFailure, isConfigError, jsonLogReporter, log, logCode, logId, reportSafely, type ErrorContext, type ErrorReporter } from '@ryusenkei/core';
 
 export const REQUEST_ID_HEADER = 'x-request-id';
 // 外から来た値を、ログや応答にそのまま書いても安全な形に限る
@@ -38,7 +38,7 @@ export type FailureResponseOptions = {
   /** 相関の ID（`null` は相関の ID のない処理） */
   requestId?: string | null;
   /** ログと報告に添える項目（`requestId` と `status` はこの関数が入れる） */
-  context?: Readonly<{ stage?: string; method?: string; path?: string } & Record<string, unknown>>;
+  context?: ErrorContext;
   /** 本文を組み立てる（既定は `{ error: <code>, requestId }`）。例外の文や設定の名前を入れるかは呼ぶ側の責任 */
   body?: (input: FailureBodyInput) => unknown;
   /** 想定外の失敗の報告先（既定はログ） */
@@ -56,13 +56,14 @@ export type FailureResponseOptions = {
 export function failureResponse(e: unknown, options: FailureResponseOptions = {}): Response {
   const failure = failureOf(e);
   const requestId = options.requestId ?? undefined;
-  const context: ErrorContext = { ...options.context, ...(options.requestId !== undefined && { requestId: options.requestId }), status: failure.status };
+  const context: ErrorContext = { ...options.context, ...(options.requestId !== undefined && { requestId: options.requestId === null ? null : logId(options.requestId) }), status: failure.status };
   if (failure.code === 'internal') {
     const reported = reportSafely(options.reporter ?? jsonLogReporter, e, context);
     if (options.defer) options.defer(reported);
     else void reported;
   } else {
-    log('warn', failure.code, { ...context, error: e });
+    // 設定の不足は設定の名前を残す（例外の項目は `serializeError` が書かないため）
+    log('warn', failure.code, { ...context, ...(isConfigError(e) && e.key !== undefined && { key: logCode(e.key) }), error: e });
   }
   const headers = new Headers({ 'content-type': 'application/json', 'cache-control': 'no-store' });
   if (requestId) headers.set(REQUEST_ID_HEADER, requestId);
