@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.12.0
+
+- `mise.toml` pins `gitleaks` (8.30.1), so every repository runs the same version locally. Repositories that run it with `mise exec gitleaks@8.30.1` can drop the version after `sync`.
+
 ## 0.11.0
 
 - `style.md`: the style guide for Japanese technical writing (vocabulary, tone, format, and notation). `rules.md` imports it, so repositories that import `rules.md` need no change.

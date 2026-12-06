@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.8.0
+
+### Changed
+
+- `traceRequest`: `http.path` is the first path segment only, because the rest of the path can hold IDs or personal data. The query was already left out.
+
+### Migration
+
+| Before (0.7) | After (0.8) |
+| --- | --- |
+| `http.path` of `/api/records/123` is `/api/records/123` | `/api` |
+| `http.path` of `/` | `/` (unchanged) |
+
 ## 0.7.0
 
 Log fields are typed, so personal data and secrets can't reach a log line by accident, and errors are logged without their messages.

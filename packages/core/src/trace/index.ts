@@ -41,9 +41,16 @@ export function traceEntry<R>(tracer: Tracer, name: string, fn: (span: Span) => 
   return runSpan({ tracer, span: tracer.startSpan(name, { ...(options.attributes && { attributes: options.attributes }), parent }) }, fn, options.statusOf);
 }
 
+/** パスの先頭のセグメントだけを返す（`/api/records/123` は `/api`、`/` は `/`） */
+function firstSegment(pathname: string): string {
+  const head = pathname.split('/')[1];
+  return head ? `/${head}` : '/';
+}
+
 /**
  * 要求を入口の区間で処理する
- * - 親は要求の traceparent。属性はメソッド、クエリを除いたパス、応答の状態（`http.method`、`http.path`、`http.status`）
+ * - 親は要求の traceparent。属性はメソッド、パスの先頭のセグメント、応答の状態（`http.method`、`http.path`、`http.status`）
+ * - パスの残りとクエリは ID や個人情報を含みうるため記録しない
  * - 応答の状態が500以上と例外は `error`
  */
 export function traceRequest(tracer: Tracer, name: string, request: Request, handle: (span: Span) => Promise<Response>): Promise<Response> {
@@ -55,7 +62,7 @@ export function traceRequest(tracer: Tracer, name: string, request: Request, han
       span.setAttributes({ 'http.status': res.status });
       return res;
     },
-    { traceparent: request.headers.get(TRACEPARENT_HEADER), attributes: { 'http.method': request.method, 'http.path': new URL(request.url).pathname }, statusOf: (res) => (res.status >= 500 ? 'error' : 'ok') },
+    { traceparent: request.headers.get(TRACEPARENT_HEADER), attributes: { 'http.method': request.method, 'http.path': firstSegment(new URL(request.url).pathname) }, statusOf: (res) => (res.status >= 500 ? 'error' : 'ok') },
   );
 }
 

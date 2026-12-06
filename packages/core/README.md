@@ -138,7 +138,7 @@ From `@ryusenkei/core/trace` (AsyncLocalStorage, like `@ryusenkei/core/context`)
 | Export | Does |
 | --- | --- |
 | `traceEntry(tracer, name, fn, { traceparent?, attributes?, statusOf? })` | Runs `fn` in an entry span (a request, a scheduled job, a queue consumer). The parent is the running span, or else `traceparent` |
-| `traceRequest(tracer, name, request, handle)` | `traceEntry` for a `Request`: the parent comes from its `traceparent` header, the attributes are `http.method`, `http.path` (no query), and `http.status`, and a status of 500 or more is an error |
+| `traceRequest(tracer, name, request, handle)` | `traceEntry` for a `Request`: the parent comes from its `traceparent` header, the attributes are `http.method`, `http.path` (the first path segment only: `/api/records/123` is `/api`), and `http.status`, and a status of 500 or more is an error |
 | `withSpan(name, fn, { attributes? })` | A child span for a step of the work |
 | `tracedFetch(url, init?, { fetch?, propagate? })` | A `fetch` span with `http.method`, `http.host`, and `http.status`, which sends its `traceparent` so the callee's spans become its children. Pass `propagate: false` for third parties |
 | `annotateSpan(attributes)` | Adds attributes to the running span |

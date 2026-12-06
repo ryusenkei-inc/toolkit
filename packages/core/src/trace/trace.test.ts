@@ -91,12 +91,20 @@ describe('区間の受け渡し', () => {
     expect(tracer.spans[0]!.status).toBe('error');
   });
 
-  it('traceRequest: 属性はメソッド・パス・状態で、500以上は error', async () => {
+  it('traceRequest: 属性はメソッド・パスの先頭のセグメント・状態で、500以上は error', async () => {
     const tracer = memoryTracer();
     const request = new Request('https://site.example.com/articles/1?q=secret', { headers: { traceparent: `00-${TRACE}-${PARENT}-01` } });
     const res = await traceRequest(tracer, 'site.request', request, async () => new Response(null, { status: 503 }));
     expect(res.status).toBe(503);
-    expect(tracer.spans[0]).toMatchObject({ attributes: { 'http.method': 'GET', 'http.path': '/articles/1', 'http.status': 503 }, status: 'error', parent: { spanId: PARENT } });
+    expect(tracer.spans[0]).toMatchObject({ attributes: { 'http.method': 'GET', 'http.path': '/articles', 'http.status': 503 }, status: 'error', parent: { spanId: PARENT } });
+  });
+
+  it('traceRequest: ルートはそのまま、深いパスは先頭のセグメントだけ', async () => {
+    const tracer = memoryTracer();
+    for (const url of ['https://site.example.com', 'https://site.example.com/', 'https://site.example.com/api/records/123']) {
+      await traceRequest(tracer, 'site.request', new Request(url), async () => new Response(null));
+    }
+    expect(tracer.spans.map((s) => s.attributes['http.path'])).toEqual(['/', '/', '/api']);
   });
 
   it('tracedFetch: 区間 fetch を作り、その traceparent を送る。区間の外は送るだけ', async () => {
