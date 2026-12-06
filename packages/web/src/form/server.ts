@@ -1,6 +1,6 @@
 // フォームの受け取りの処理（Web 標準の Request → Response。Workers、Vercel、Astro、Hono で使える）
 // 順: 検査 → 主体の認証 → 回数の制限 → bot の判定 → 1回だけの確保 → 日ごとの上限 → 届け先（検査を先にし、正しい送信だけを数える）
-import { classifyFailure, ConfigError, err, log, ok, UsageError, type ErrorReporter, type Result } from '@ryusenkei/core';
+import { classifyFailure, ConfigError, err, log, logCode, logId, ok, UsageError, type ErrorReporter, type Result } from '@ryusenkei/core';
 import { failureResponse, REQUEST_ID_HEADER, withRequestId } from '../http/index.ts';
 import type { MailAddress, Mailer } from '../mail/index.ts';
 import { jwtFromRequest, type JwtClaims, type JwtVerifier } from '../oidc/index.ts';
@@ -206,7 +206,7 @@ export function submissionHandler(options: SubmissionHandlerOptions): (request: 
         const claimed = await store.claim(scope, subject);
         if (!claimed.ok) return json({ ok: false, error: 'already_submitted', requestId }, 409, requestId);
         const who = subject;
-        release = () => store.release(scope, who).catch((e: unknown) => log('warn', 'form_once_release_failed', { requestId, form: name, error: e }));
+        release = () => store.release(scope, who).catch((e: unknown) => log('warn', 'form_once_release_failed', { requestId: logId(requestId), form: logId(name), error: e }));
       }
       if (options.quota) {
         let taken: Result<void, 'quota_exceeded'>;
@@ -235,16 +235,16 @@ export function submissionHandler(options: SubmissionHandlerOptions): (request: 
       );
       // 入力の値はログに出さない（個人情報）
       const failed = results.filter((r) => !r.ok);
-      for (const f of failed) if (!f.ok) log('warn', 'form_destination_failed', { requestId, form: name, destination: f.name, reason: f.reason, ...('error' in f && { error: f.error }) });
+      for (const f of failed) if (!f.ok) log('warn', 'form_destination_failed', { requestId: logId(requestId), form: logId(name), destination: logId(f.name), reason: logCode(f.reason), ...('error' in f && { error: f.error }) });
       if (failed.length === results.length) {
         await release();
         return json({ ok: false, error: 'unavailable', requestId }, 502, requestId);
       }
-      log('info', 'form_received', { requestId, form: name, delivered: results.filter((r) => r.ok).map((r) => r.name) });
+      log('info', 'form_received', { requestId: logId(requestId), form: logId(name), delivered: results.filter((r) => r.ok).map((r) => logId(r.name)) });
       const byName = Object.fromEntries(results.map((r): [string, DeliveryResult] => [r.name, r.ok ? { ok: true, value: r.value } : { ok: false, reason: r.reason }]));
       return json({ ok: true, requestId, ...(options.acceptedId && { id: options.acceptedId(byName) ?? null }) }, 200, requestId);
     } catch (e) {
-      return failureResponse(e, { requestId, context: { stage: 'form' }, ...(options.reporter && { reporter: options.reporter }), ...(ctx?.waitUntil && { defer: (p: Promise<unknown>) => ctx.waitUntil!(p) }) });
+      return failureResponse(e, { requestId, context: { stage: logCode('form') }, ...(options.reporter && { reporter: options.reporter }), ...(ctx?.waitUntil && { defer: (p: Promise<unknown>) => ctx.waitUntil!(p) }) });
     }
   };
 }
@@ -429,7 +429,7 @@ export function afterDelivery(destination: Destination, then: (input: AfterDeliv
       try {
         await then({ submission, value: result.value, requestId: ctx.requestId });
       } catch (e) {
-        log('warn', 'form_after_delivery_failed', { requestId: ctx.requestId, form: submission.form, destination: destination.name, error: e });
+        log('warn', 'form_after_delivery_failed', { requestId: logId(ctx.requestId), form: logId(submission.form), destination: logId(destination.name), error: e });
       }
       return result;
     },

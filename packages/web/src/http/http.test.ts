@@ -1,4 +1,4 @@
-import { ConfigError, TransientError } from '@ryusenkei/core';
+import { ConfigError, logCode, logId, TransientError } from '@ryusenkei/core';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { failureResponse, sanitizeRequestId, withRequestId } from './index.ts';
 
@@ -35,13 +35,13 @@ describe('failureResponse', () => {
     expect(res.status).toBe(503);
     expect(res.headers.get('retry-after')).toBeNull();
     expect(await res.text()).toBe('{"error":"not_configured"}');
-    expect(JSON.parse(String(warn.mock.calls[0]![0]))).toMatchObject({ event: 'not_configured', error: { key: 'TURNSTILE_SECRET_KEY' } });
+    expect(JSON.parse(String(warn.mock.calls[0]![0]))).toMatchObject({ event: 'not_configured', key: 'TURNSTILE_SECRET_KEY', error: { name: 'ConfigError' } });
   });
 
   it('想定外の失敗は 500 で報告先へ。defer があれば報告を任せる', async () => {
     const reports: unknown[] = [];
     const deferred: Promise<unknown>[] = [];
-    const res = failureResponse(new Error('bug'), { requestId: 'r2', context: { stage: 'route' }, reporter: { report: (e, c) => void reports.push([e, c]) }, defer: (p) => deferred.push(p) });
+    const res = failureResponse(new Error('bug'), { requestId: 'r2', context: { stage: logCode('route') }, reporter: { report: (e, c) => void reports.push([e, c]) }, defer: (p) => deferred.push(p) });
     expect(res.status).toBe(500);
     expect(await res.json()).toEqual({ error: 'internal', requestId: 'r2' });
     await Promise.all(deferred);
@@ -58,7 +58,7 @@ describe('failureResponse', () => {
 
   it('requestId の null は本文とヘッダーに出さず、報告には null を渡す', async () => {
     const reports: unknown[] = [];
-    const res = failureResponse(new Error('bug'), { requestId: null, context: { project: 'p1' }, reporter: { report: (_e, c) => void reports.push(c) } });
+    const res = failureResponse(new Error('bug'), { requestId: null, context: { project: logId('p1') }, reporter: { report: (_e, c) => void reports.push(c) } });
     expect(res.headers.get('x-request-id')).toBeNull();
     expect(await res.json()).toEqual({ error: 'internal' });
     await Promise.resolve();

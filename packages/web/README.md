@@ -40,6 +40,7 @@ Across the package, required arguments are positional and optional settings go i
 Turns a thrown error into a JSON response with a request ID. Errors, `Result`, logging, and reporting come from [`@ryusenkei/core`](../core); install it alongside this package.
 
 ```ts
+import { logCode } from '@ryusenkei/core';
 import { failureResponse, withRequestId } from '@ryusenkei/web';
 
 export default {
@@ -48,7 +49,7 @@ export default {
     try {
       return await handle(request, env);
     } catch (e) {
-      return failureResponse(e, { requestId, context: { stage: 'route' }, defer: (p) => ctx.waitUntil(p) });
+      return failureResponse(e, { requestId, context: { stage: logCode('route') }, defer: (p) => ctx.waitUntil(p) });
     }
   },
 };
@@ -57,7 +58,7 @@ export default {
 | Kind | Response |
 | --- | --- |
 | `transient` | 503 `{"error":"unavailable"}` with `Retry-After` (seconds, rounded up) |
-| `config` | 503 `{"error":"not_configured"}`, logged at `warn` |
+| `config` | 503 `{"error":"not_configured"}`, logged at `warn` with the setting name as `key` |
 | `unknown` | 500 `{"error":"internal"}`, sent to the reporter |
 
 - The body has only the code and the request ID, never the error message or a setting name.
@@ -68,7 +69,7 @@ export default {
 `failureResponse` options:
 
 - `requestId`: a string, or `null` for work without one. It goes into the body, the `x-request-id` header, and the report.
-- `context`: fields for the log line and the report (`stage`, `method`, `path`, and any others such as a tenant ID).
+- `context`: an `ErrorContext` for the log line and the report (`stage`, `method`, `path`, and any others such as a tenant ID). Its values are typed like log fields (`logId`, `logCode`, numbers, booleans).
 - `body`: builds the body from `{ failure, requestId, error }` when an API has its own error contract, for example `({ failure, requestId }) => ({ code: failure.code, requestId })`. The status and headers stay the same. The default body never carries the error message; with `body`, what goes in is up to you.
 
 ### CORS
