@@ -2,6 +2,7 @@
 /// <reference types="node" />
 import { AsyncLocalStorage } from 'node:async_hooks';
 import { withLogContext } from '../context/index.ts';
+import { logId } from '../log.ts';
 import { formatTraceparent, parseTraceparent, TRACEPARENT_HEADER, type Span, type SpanAttributes, type SpanStatus, type TraceContext, type Tracer } from '../tracing.ts';
 
 type Active = Readonly<{ tracer: Tracer; span: Span }>;
@@ -12,7 +13,7 @@ const store = new AsyncLocalStorage<Active>();
 async function runSpan<R>(active: Active, fn: (span: Span) => Promise<R> | R, statusOf?: (result: R) => SpanStatus): Promise<R> {
   const { traceId, spanId } = active.span.context;
   try {
-    const result = await store.run(active, () => withLogContext({ traceId, spanId }, () => fn(active.span)));
+    const result = await store.run(active, () => withLogContext({ traceId: logId(traceId), spanId: logId(spanId) }, () => fn(active.span)));
     active.span.end(statusOf?.(result) ?? 'ok');
     return result;
   } catch (e) {

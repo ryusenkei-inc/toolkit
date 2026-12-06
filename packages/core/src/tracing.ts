@@ -1,6 +1,6 @@
 // 観測: W3C Trace Context の traceparent、区間（span）の型、ログに書く区間の出力先
 // - 実行中の区間の受け渡し（AsyncLocalStorage）は `@ryusenkei/core/trace`。ここは実行環境の機能に依らない
-import { log } from './log.ts';
+import { writeLog } from './log.ts';
 
 /** traceparent のヘッダーの名前 */
 export const TRACEPARENT_HEADER = 'traceparent';
@@ -101,7 +101,7 @@ export function logTracer(options: LogTracerOptions = {}): Tracer {
           ended = true;
           if (!context.sampled) return;
           const durationMs = Math.round((performance.now() - started) * 10) / 10;
-          log('info', 'span', { traceId: context.traceId, spanId: context.spanId, parentSpanId: parent?.spanId ?? null, name, durationMs, status, attributes: attrs });
+          writeLog('info', 'span', { traceId: context.traceId, spanId: context.spanId, parentSpanId: parent?.spanId ?? null, name, durationMs, status, attributes: attrs });
         },
       };
     },
