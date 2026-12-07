@@ -44,7 +44,7 @@
     "@ryusenkei/prose-lint": "workspace:^0.4.0"
   },
   "devDependencies": {
-    "@types/node": "^26.6.1",
+    "@types/node": "^26.6.11",
     "typescript": "^5.9.3"
   },
   "peerDependencies": {
