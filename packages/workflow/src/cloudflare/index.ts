@@ -1,5 +1,5 @@
 import { log, logCode, logId } from '@ryusenkei/core';
-import { assertWorkflowId, DEFAULT_RETRIES, failureCode, isFinalFailure, type Json, type Retries, retriesOf, type StartInput, type Step, StepFailure, type StepOptions, StepWait, type WorkflowState, type Workflows, type WorkflowTable } from '../types.ts';
+import { assertWorkflowId, DEFAULT_RETRIES, failureCode, isFinalFailure, type Json, type Retries, retriesOf, type StartInput, type Step, StepFailure, type StepOptions, StepWait, type WorkflowState, type Within, type Workflows, type WorkflowTable } from '../types.ts';
 
 /* Cloudflare Workflows の実装
    - 1つの WorkflowEntrypoint のクラスが全部の宣言を受け、インスタンスの入力 { name, payload } の name で宣言を引く
@@ -65,23 +65,24 @@ function cloudflareStep(step: CloudflareStep, input: StartInput): Step {
 
 /**
  * WorkflowEntrypoint の run から呼ぶ
- * - context: 開始の入力から処理の context を作る（再開のたびに作り直す）
+ * - within: 開始の入力から処理の context を作り、その文脈で実行する（再開のたびに呼ぶ）
  * - 失敗で終わるときは、宣言の failed を手順として1回呼んでから例外を投げ直す（インスタンスは errored になり、状態の error は失敗のコード）
  */
-export async function runCloudflareWorkflow<Context>(table: WorkflowTable<Context>, event: CloudflareEvent, step: CloudflareStep, context: (input: StartInput) => Context | Promise<Context>): Promise<void> {
+export async function runCloudflareWorkflow<Context>(table: WorkflowTable<Context>, event: CloudflareEvent, step: CloudflareStep, within: Within<Context>): Promise<void> {
   const input: StartInput = { id: event.instanceId, name: event.payload.name, payload: event.payload.payload };
   const definition = table.get(input.name);
   if (!definition) throw new StepFailure('workflow_unknown');
-  const ctx = await context(input);
   const workflow = cloudflareStep(step, input);
-  try {
-    await definition.run(workflow, input.payload, ctx);
-  } catch (e) {
-    const code = failureCode(e);
-    const failed = definition.failed;
-    if (failed) await step.do('workflow:failed', configOf(DEFAULT_RETRIES), () => failed(input.payload, ctx, code).then(() => null));
-    throw e;
-  }
+  await within(input, async (ctx) => {
+    try {
+      await definition.run(workflow, input.payload, ctx);
+    } catch (e) {
+      const code = failureCode(e);
+      const failed = definition.failed;
+      if (failed) await step.do('workflow:failed', configOf(DEFAULT_RETRIES), () => failed(input.payload, ctx, code).then(() => null));
+      throw e;
+    }
+  });
 }
 
 const STATES: Readonly<Record<string, WorkflowState>> = { complete: 'completed', errored: 'failed', terminated: 'canceled' };

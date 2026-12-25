@@ -1,12 +1,11 @@
 import { log, logCode, logId } from '@ryusenkei/core';
-import { assertWorkflowId, failureCode, isFinalFailure, type Json, retriesOf, retryDelayMs, type StartInput, type Step, type StepOptions, StepWait, type WorkflowState, type Workflows, type WorkflowTable } from './types.ts';
+import { assertWorkflowId, failureCode, isFinalFailure, type Json, retriesOf, retryDelayMs, type StartInput, type Step, type StepOptions, StepWait, type WorkflowState, type Within, type Workflows, type WorkflowTable } from './types.ts';
 
 /* 手元とテストの実行環境: 処理を同じプロセスの中で進め、状態をメモリに持つ（プロセスが終わると消える） */
 
 export type LocalWorkflowsOptions<Context> = Readonly<{
   table: WorkflowTable<Context>;
-  /** 開始の入力から処理の context を作る */
-  context: (input: StartInput) => Context | Promise<Context>;
+  within: Within<Context>;
   /** 待ちの実装（既定は setTimeout。テストは即時に返す関数を渡す） */
   wait?: (ms: number) => Promise<void>;
 }>;
@@ -23,7 +22,7 @@ class Canceled extends Error {}
 
 const timer = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
-export function localWorkflows<Context>({ table, context, wait = timer }: LocalWorkflowsOptions<Context>): LocalWorkflows {
+export function localWorkflows<Context>({ table, within, wait = timer }: LocalWorkflowsOptions<Context>): LocalWorkflows {
   const instances = new Map<string, Instance>();
   const pending = new Set<Promise<void>>();
 
@@ -71,16 +70,17 @@ export function localWorkflows<Context>({ table, context, wait = timer }: LocalW
       Object.assign(instance, { state: 'failed', error: 'workflow_unknown' });
       return;
     }
-    const ctx = await context(input);
-    try {
-      await definition.run(stepOf(instance, input), input.payload, ctx);
-      instance.state = 'completed';
-    } catch (e) {
-      if (e instanceof Canceled) return;
-      const code = failureCode(e);
-      Object.assign(instance, { state: 'failed', error: code });
-      await definition.failed?.(input.payload, ctx, code).catch((error: unknown) => log('error', 'workflow_failed_hook_failed', { run: logId(input.id), workflow: logCode(input.name), error }));
-    }
+    await within(input, async (ctx) => {
+      try {
+        await definition.run(stepOf(instance, input), input.payload, ctx);
+        instance.state = 'completed';
+      } catch (e) {
+        if (e instanceof Canceled) return;
+        const code = failureCode(e);
+        Object.assign(instance, { state: 'failed', error: code });
+        await definition.failed?.(input.payload, ctx, code).catch((error: unknown) => log('error', 'workflow_failed_hook_failed', { run: logId(input.id), workflow: logCode(input.name), error }));
+      }
+    });
   };
 
   return {
@@ -93,7 +93,7 @@ export function localWorkflows<Context>({ table, context, wait = timer }: LocalW
         .then(() => execute(instance, input))
         .catch((error: unknown) => {
           Object.assign(instance, { state: 'failed', error: failureCode(error) });
-          log('error', 'workflow_context_failed', { run: logId(input.id), workflow: logCode(input.name), error });
+          log('error', 'workflow_within_failed', { run: logId(input.id), workflow: logCode(input.name), error });
         })
         .finally(() => pending.delete(done));
       pending.add(done);

@@ -21,7 +21,7 @@ export type Step = Readonly<{
   sleep: (name: string, ms: number) => Promise<void>;
 }>;
 
-/** 長い処理の宣言（context は実行環境が開始の入力から作る値で、保存しない） */
+/** 長い処理の宣言（context は Within が開始の入力から作る値） */
 export type WorkflowDefinition<Payload extends Json, Context> = Readonly<{
   name: string;
   run: (step: Step, payload: Payload, context: Context) => Promise<void>;
@@ -43,6 +43,9 @@ export function workflowTable<Context>(definitions: readonly WorkflowDefinition<
 }
 
 export type StartInput = Readonly<{ id: string; name: string; payload: Json }>;
+
+/** 開始の入力から処理の context を作り、その文脈の中で run を実行する（実行環境が再開のたびに呼ぶ。context は保存しない） */
+export type Within<Context> = (input: StartInput, run: (context: Context) => Promise<void>) => Promise<void>;
 
 export type WorkflowState = 'running' | 'completed' | 'failed' | 'canceled';
 

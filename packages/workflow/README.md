@@ -12,7 +12,7 @@ pnpm add @ryusenkei/workflow
 
 | Import | Contents |
 | --- | --- |
-| `@ryusenkei/workflow` | `Step`, `WorkflowDefinition`, `workflowTable`, `Workflows`, `StepWait`, `StepFailure`, and `localWorkflows` |
+| `@ryusenkei/workflow` | `Step`, `WorkflowDefinition`, `workflowTable`, `Within`, `Workflows`, `StepWait`, `StepFailure`, and `localWorkflows` |
 | `@ryusenkei/workflow/cloudflare` | `runCloudflareWorkflow` (call it from a `WorkflowEntrypoint`) and `cloudflareWorkflows` (start, cancel, and read instances through a Workflow binding) |
 
 ## Writing a workflow
@@ -40,7 +40,7 @@ export const exportAll: WorkflowDefinition<{ table: string }, Context> = {
 - Step names are unique within a run. A name used again returns the saved result.
 - A step returns JSON (up to 1 MiB on Cloudflare): positions and counts, not the data itself.
 - Code outside `step.do` runs again on every resume. Keep it deterministic.
-- `context` is built by the runtime from the start input on every resume and is never saved.
+- `within(input, run)` builds the context from the start input and calls `run` inside it (for example inside a request scope). The runtime calls it on every resume, and the context is never saved.
 
 ## Failures
 
@@ -79,7 +79,7 @@ const table = workflowTable([exportAll]);
 
 export class Workflows extends WorkflowEntrypoint<Env, CloudflareParams> {
   run(event: WorkflowEvent<CloudflareParams>, step: WorkflowStep) {
-    return runCloudflareWorkflow(table, event, step, () => ({ db: dbOf(this.env), bucket: bucketOf(this.env) }));
+    return runCloudflareWorkflow(table, event, step, (_input, run) => run({ db: dbOf(this.env), bucket: bucketOf(this.env) }));
   }
 }
 
@@ -98,7 +98,7 @@ A step can call a Durable Object through its stub (RPC) and continue an R2 multi
 `localWorkflows` runs each start in the same process and keeps the state in memory. Pass `wait` to skip the waits in tests, and await `settled()` to let every run finish.
 
 ```ts
-const workflows = localWorkflows({ table, context: () => ({ db, bucket }), wait: async () => {} });
+const workflows = localWorkflows({ table, within: (_input, run) => run({ db, bucket }), wait: async () => {} });
 await workflows.start({ id: 'run-1', name: 'export-all', payload: { table: 'posts' } });
 await workflows.settled();
 expect(await workflows.status('run-1')).toEqual({ state: 'completed', error: null });
