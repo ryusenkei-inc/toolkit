@@ -4,8 +4,8 @@ import { configDefaults, defineConfig } from 'vitest/config';
 // パッケージの間の import はビルドの前のソースを読む（CI はビルドせずに試験する）
 const core = (path: string) => fileURLToPath(new URL(`./packages/core/src/${path}`, import.meta.url));
 
-// 実行時のライブラリ（core、web）は Workers と Vercel Edge の環境（Web 標準の API だけ）でも試験する
-const RUNTIME_TESTS = ['packages/core/src/**/*.test.ts', 'packages/web/src/**/*.test.ts'];
+// 実行時のライブラリ（core、web、workflow）は Workers と Vercel Edge の環境（Web 標準の API だけ）でも試験する
+const RUNTIME_TESTS = ['packages/core/src/**/*.test.ts', 'packages/web/src/**/*.test.ts', 'packages/workflow/src/**/*.test.ts'];
 
 export default defineConfig({
   test: {
