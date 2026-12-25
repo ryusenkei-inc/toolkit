@@ -7,7 +7,7 @@ It only checks things that have one right answer, so it can block an edit or a c
 - **Format** (`format/*`): periods, full-width parentheses, half-width colons, spacing between Japanese and alphanumeric words, and consistent spelling of the same word (`サーバ` → `サーバー`, `全て` → `すべて`)
 - **Commit** (`commit/*`): Conventional Commits, a Japanese subject, no body, and no AI signature
 
-Word choice and writing style are out of scope. They belong to the style guide in [`@ryusenkei/conventions`](../conventions/style.md). Use a reviewer such as [yomiyasu](https://github.com/nanaism/yomiyasu) for Japanese prose and [humanizer](https://github.com/blader/humanizer) for English.
+Word choice and writing style are out of scope. Use a reviewer such as [yomiyasu](https://github.com/nanaism/yomiyasu) for Japanese prose and [humanizer](https://github.com/blader/humanizer) for English.
 
 ## Install
 

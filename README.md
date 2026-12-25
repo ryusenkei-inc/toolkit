@@ -7,7 +7,7 @@ Shared packages for RYUSENKEI repositories, published to npm under `@ryusenkei`.
 | Package | Description |
 | --- | --- |
 | [`@ryusenkei/prose-lint`](packages/prose-lint) | Checker for mechanical errors in Japanese technical writing (comments, Markdown, commit messages) |
-| [`@ryusenkei/conventions`](packages/conventions) | Shared conventions: Claude Code rules and hooks, and sync of the shared files |
+| [`@ryusenkei/conventions`](packages/conventions) | Shared checks: the pre-push check scoped to the changes (`runAffectedCheck`) and the dependency direction check (`runDepsCheck`) |
 | [`@ryusenkei/scripts`](packages/scripts) | Shared scripts: child processes, the `.env` CLI, the deploy lock and post-deploy checks, Search Console, the npm license check, and GitHub repository settings |
 | [`@ryusenkei/core`](packages/core) | Runtime-independent base: `Result`, infrastructure errors and their classification, structured logging, tracing, error reporting, CSV |
 | [`@ryusenkei/web`](packages/web) | Runtime libraries for web products on Cloudflare Workers and Vercel: HTTP failure responses, forms, site sessions, invite codes, legal documents, mail, webhook signing, analytics, SEO, and the Cloudflare, Turnstile, and Access integrations (subpath exports) |
@@ -18,8 +18,8 @@ Shared packages for RYUSENKEI repositories, published to npm under `@ryusenkei`.
 ## Development
 
 ```sh
-pnpm install   # also enables the commit-msg hook
-pnpm lint      # type check and prose-lint on this repository
+pnpm install
+pnpm lint      # type check and the company-specific value check
 pnpm test      # unit tests
 pnpm build     # build dist/ for each package
 ```

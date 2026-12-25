@@ -1,4 +1,4 @@
-# 利用する側のリポの PR のタイトルの変更の再検査（再利用可能なワークフロー）。タイトルの検査だけで、依存の導入と履歴の取得を省略
+# 利用する側のリポの PR のタイトルの変更の再検査（再利用可能なワークフロー）。タイトルの検査だけで、チェックアウトと依存の導入を省略
 #   CI と別のワークフローにする理由: 同じワークフローの後の実行がジョブ ci の結果を「スキップ」で上書きし、失敗を隠すため
 name: Reusable PR title
 
@@ -13,14 +13,13 @@ jobs:
     if: github.event.pull_request.user.login != 'dependabot[bot]'
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
-      # Node = 呼ぶ側の mise.toml
-      - uses: jdx/mise-action@v4
       # タイトルは環境変数で受け渡し（式の展開によるコマンドの注入を防止）
-      #   npx: prose-lint だけを取得し、版は呼ぶ側の package.json の指定に追従
+      #   形だけを検査（Conventional Commits）
       - name: PR title
         env:
           TITLE: ${{ github.event.pull_request.title }}
         run: |
-          printf '%s\n' "$TITLE" > "$RUNNER_TEMP/title"
-          npx --yes "@ryusenkei/prose-lint@$(node -p "require('./package.json').devDependencies['@ryusenkei/prose-lint']")" --commit-msg "$RUNNER_TEMP/title"
+          printf '%s\n' "$TITLE" | grep -Eq '^(feat|fix|docs|style|refactor|perf|test|build|ci|chore|revert)(\([^)]+\))?!?: .+' || {
+            echo "::error::PR title is not Conventional Commits (type(scope): subject)"
+            exit 1
+          }
