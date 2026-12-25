@@ -1,6 +1,6 @@
 {
   "name": "@ryusenkei/conventions",
-  "version": "0.12.0",
+  "version": "0.13.0",
   "description": "RYUSENKEI のモノリポの共通の検査（push の前の変更に絞った検査、依存の向きの検査）",
   "license": "MIT",
   "author": "RYUSENKEI",
