@@ -5,7 +5,6 @@
 import { spawn, spawnSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import { GLOBAL_FILES, nearestBase, scopeOf, type Candidate } from './affected.ts';
-import { writeCheckRecord } from './check-record.ts';
 import { workspaceDirs } from './deps-check.ts';
 
 export type CheckStep = { name: string; command: string; args: string[] };
@@ -49,7 +48,7 @@ function baseOf(argv: string[]): { ref: string; mergeBase: string } | undefined 
 }
 
 /** 検査の計画（表示する行と、重い検査・軽い検査） */
-function planOf(options: AffectedCheckOptions, argv: string[]): { plan: string[]; heavy: CheckStep[]; ctx: CheckContext; covered: string } {
+function planOf(options: AffectedCheckOptions, argv: string[]): { plan: string[]; heavy: CheckStep[]; ctx: CheckContext } {
   const { globalFiles = [], testArgs = [], concurrency = 2 } = options;
   const all = argv.includes('--all');
   const base = all ? undefined : baseOf(argv);
@@ -62,7 +61,7 @@ function planOf(options: AffectedCheckOptions, argv: string[]): { plan: string[]
   const vitest = (args: string[]): CheckStep => ({ name: 'test', command: 'pnpm', args: ['exec', 'vitest', 'run', '--passWithNoTests', ...args, ...testArgs] });
   const ctx: CheckContext = { base: base?.mergeBase, changed, full: scope.full };
 
-  if (scope.full) return { plan: [`all (${scope.reason})`], heavy: [{ name: 'typecheck', command: 'pnpm', args: ['typecheck'] }, vitest([])], ctx, covered: 'all' };
+  if (scope.full) return { plan: [`all (${scope.reason})`], heavy: [{ name: 'typecheck', command: 'pnpm', args: ['typecheck'] }, vitest([])], ctx };
   const sha = base!.mergeBase.slice(0, 7);
   const plan = [`base: ${base!.ref} (merge base ${sha}), ${changed.length} changed files`];
   const heavy: CheckStep[] = [];
@@ -80,7 +79,7 @@ function planOf(options: AffectedCheckOptions, argv: string[]): { plan: string[]
     plan.push(`test: related to changes (vitest --changed ${sha})`);
     heavy.push(vitest(['--changed', base!.mergeBase]));
   } else plan.push('test: none (Markdown only)');
-  return { plan, heavy, ctx, covered: base!.ref };
+  return { plan, heavy, ctx };
 }
 
 const seconds = (from: number): string => `${((Date.now() - from) / 1000).toFixed(1)}s`;
@@ -118,10 +117,9 @@ async function run(step: CheckStep): Promise<CheckResult> {
 /**
  * リポのルートで push の前の検査を実行し、結果を返す（終了コードは呼ぶ側が設定）
  * - 引数: `--all` ですべて、`--base <ref>` で基準を指定（省略時は origin/main と origin/dev/* のうち最も近いもの）
- * - 成功し、作業ツリーに変更がなければ HEAD の検査の記録を書く（check-record.ts）
  */
 export async function runAffectedCheck(options: AffectedCheckOptions = {}, argv: string[] = process.argv.slice(2)): Promise<CheckResult[]> {
-  const { plan, heavy, ctx, covered } = planOf(options, argv);
+  const { plan, heavy, ctx } = planOf(options, argv);
   const light = options.steps?.(ctx) ?? [];
   if (light.length > 0) plan.push(`${light.map((s) => s.name).join(', ')}: all`);
   console.log(['pnpm check', ...plan.map((p) => `- ${p}`)].join('\n'));
@@ -135,8 +133,5 @@ export async function runAffectedCheck(options: AffectedCheckOptions = {}, argv:
   const results = [...heavyResults, ...lightResults];
   const failed = results.filter((r) => !r.ok).length;
   console.log(`\n${failed === 0 ? 'all passed' : `${failed} check(s) failed`} (${seconds(started)})`);
-  const commonDir = git(['rev-parse', '--path-format=absolute', '--git-common-dir']);
-  const head = git(['rev-parse', 'HEAD']);
-  if (failed === 0 && commonDir && head && git(['status', '--porcelain']) === '') writeCheckRecord(commonDir, head, covered);
   return results;
 }

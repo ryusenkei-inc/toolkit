@@ -1,5 +1,0 @@
-# ツールのバージョン（pnpm は package.json の packageManager で固定）
-[tools]
-node = "24"
-terraform = "1"
-gitleaks = "8.30.1"

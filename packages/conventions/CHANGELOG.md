@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.13.0
+
+Breaking: the package keeps only `runAffectedCheck` and `runDepsCheck` with its types. The shared files, the sync and check CLI, the Claude Code hook and the written rules are removed. Each repository owns its copies of the files and writes its own rules.
+
+| Before | After |
+| --- | --- |
+| `ryusenkei-conventions sync` and `check` (the `bin`) | Removed. Drop `check` from `lint` and keep the synced files (`.editorconfig`, `.gitattributes`, `.gitignore`, `.gitleaks.toml`, `mise.toml`, `.github/dependabot.yaml`, `.githooks/*`, `.claude/skills/stacked-pr`, `pnpm-workspace.yaml` release age settings) as plain files in the repository |
+| `files/` (the master copies of the shared files) | Removed |
+| `rules.md`, `rules-ts.md`, `rules-go.md`, `rules-rust.md`, `rules-ui.md`, `style.md`, imported from `CLAUDE.md` | Removed. Remove the `@node_modules/@ryusenkei/conventions/...` imports and write the rules in `CLAUDE.md` |
+| `dist/hook.js` (the PreToolUse hook, optional Stop hook) | Removed. Remove it from `.claude/settings.json` |
+| `TEST_EXCLUDE` | Removed. Write the patterns in `vitest.config.ts`: `['.claude/**', '**/.terraform/**']` |
+| `runAffectedCheck` records the passing commit in `ryusenkei-check/<sha>` of the common git directory | No record. Nothing reads it (the `gh pr merge` gate was part of the hook) |
+| Dependency on `@ryusenkei/prose-lint` | Removed |
+| `runAffectedCheck`, `runDepsCheck`, and the types `AffectedCheckOptions`, `CheckContext`, `CheckResult`, `CheckStep`, `Exception`, `Rule` | Unchanged |
+
+The reusable workflows no longer run prose-lint. `reusable-ci.yaml` runs `pnpm run --if-present test`, and both it and `reusable-pr-title.yaml` check only that the PR title is Conventional Commits (`type(scope): subject`). `reusable-pr-title.yaml` no longer checks out or installs anything, so a caller needs no `@ryusenkei/prose-lint` dependency.
+
 ## 0.12.0
 
 - `mise.toml` pins `gitleaks` (8.30.1), so every repository runs the same version locally. Repositories that run it with `mise exec gitleaks@8.30.1` can drop the version after `sync`.
