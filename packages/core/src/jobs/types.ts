@@ -1,4 +1,4 @@
-import { classifyFailure, UsageError } from '@ryusenkei/core';
+import { classifyFailure, UsageError } from '../index.ts';
 
 /** 手順の戻り値と処理の入力（JSON で表せる値） */
 export type Json = null | boolean | number | string | readonly Json[] | Readonly<{ [key: string]: Json }>;

@@ -1,4 +1,4 @@
-import { ConfigError } from '@ryusenkei/core';
+import { ConfigError } from '../index.ts';
 import { describe, expect, it } from 'vitest';
 import { localWorkflows } from './local.ts';
 import { StepFailure, StepWait, type WorkflowDefinition, workflowTable } from './types.ts';

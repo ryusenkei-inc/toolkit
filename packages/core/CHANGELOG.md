@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.9.0
+
+### Added
+
+- `@ryusenkei/core/jobs`: long-running work as a sequence of steps (`step.do` with per-step retries, `step.sleep`). It exports `Step`, `StepWait`, `StepFailure`, `WorkflowDefinition`, `workflowTable`, `Within` (runs each resume inside the context built from the start input), the `Workflows` runner (`start` refuses a second start with the same ID, `cancel`, `status`), and `localWorkflows` for local runs and tests.
+- `@ryusenkei/core/jobs/cloudflare`: the Cloudflare Workflows implementation (`runCloudflareWorkflow`, `cloudflareWorkflows`).
+
 ## 0.8.0
 
 ### Changed

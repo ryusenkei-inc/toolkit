@@ -1,4 +1,4 @@
-import { log, logCode, logId } from '@ryusenkei/core';
+import { log, logCode, logId } from '../index.ts';
 import { assertWorkflowId, failureCode, isFinalFailure, type Json, retriesOf, retryDelayMs, type StartInput, type Step, type StepOptions, StepWait, type WorkflowState, type Within, type Workflows, type WorkflowTable } from './types.ts';
 
 /* 手元とテストの実行環境: 処理を同じプロセスの中で進め、状態をメモリに持つ（プロセスが終わると消える） */

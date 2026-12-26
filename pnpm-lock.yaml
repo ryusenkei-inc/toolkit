@@ -89,16 +89,6 @@ importers:
         specifier: ^5.9.3
         version: 5.9.3
 
-  packages/workflow:
-    dependencies:
-      '@ryusenkei/core':
-        specifier: workspace:^
-        version: link:../core
-    devDependencies:
-      typescript:
-        specifier: ^5.9.3
-        version: 5.9.3
-
 packages:
 
   '@edge-runtime/primitives@6.0.0':
