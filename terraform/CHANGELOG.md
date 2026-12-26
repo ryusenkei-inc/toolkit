@@ -2,6 +2,10 @@
 
 Terraform modules, tagged `terraform-v<version>`.
 
+## terraform-v0.4.0
+
+- `bucket-copy`: copies prefixes of an S3-compatible bucket into a GCS bucket on a schedule, without overwriting or deleting, with alerts for a stale or failed copy. It uses the `hashicorp/google` provider.
+
 ## terraform-v0.3.0
 
 None of these changes alter the plan of an existing configuration.
