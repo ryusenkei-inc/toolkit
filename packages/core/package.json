@@ -1,7 +1,7 @@
 {
   "name": "@ryusenkei/core",
-  "version": "0.8.0",
-  "description": "実行環境に依らない基盤（Result、基盤の失敗の分類、構造化ログ、エラーの報告、トレース）。Workers、Node、Vercel、CLI で使う",
+  "version": "0.9.0",
+  "description": "実行環境に依らない基盤（Result、基盤の失敗の分類、構造化ログ、エラーの報告、トレース、長いジョブ）。Workers、Node、Vercel、CLI で使う",
   "license": "MIT",
   "author": "RYUSENKEI",
   "repository": {
@@ -29,6 +29,14 @@
     "./csv": {
       "types": "./dist/csv/index.d.ts",
       "default": "./dist/csv/index.js"
+    },
+    "./jobs": {
+      "types": "./dist/jobs/index.d.ts",
+      "default": "./dist/jobs/index.js"
+    },
+    "./jobs/cloudflare": {
+      "types": "./dist/jobs/cloudflare/index.d.ts",
+      "default": "./dist/jobs/cloudflare/index.js"
     }
   },
   "files": [

@@ -9,7 +9,7 @@ Shared packages for RYUSENKEI repositories, published to npm under `@ryusenkei`.
 | [`@ryusenkei/prose-lint`](packages/prose-lint) | Checker for mechanical errors in Japanese technical writing (comments, Markdown, commit messages) |
 | [`@ryusenkei/conventions`](packages/conventions) | Shared checks: the pre-push check scoped to the changes (`runAffectedCheck`) and the dependency direction check (`runDepsCheck`) |
 | [`@ryusenkei/scripts`](packages/scripts) | Shared scripts: child processes, the `.env` CLI, the deploy lock and post-deploy checks, Search Console, the npm license check, and GitHub repository settings |
-| [`@ryusenkei/core`](packages/core) | Runtime-independent base: `Result`, infrastructure errors and their classification, structured logging, tracing, error reporting, CSV |
+| [`@ryusenkei/core`](packages/core) | Runtime-independent base: `Result`, infrastructure errors and their classification, structured logging, tracing, error reporting, CSV, long-running jobs (`/jobs`) |
 | [`@ryusenkei/web`](packages/web) | Runtime libraries for web products on Cloudflare Workers and Vercel: HTTP failure responses, forms, site sessions, invite codes, legal documents, mail, webhook signing, analytics, SEO, and the Cloudflare, Turnstile, and Access integrations (subpath exports) |
 | [`@ryusenkei/company`](packages/company) | RYUSENKEI's company values (operator, legal and contact defaults) to pass to `@ryusenkei/web`, and the sites' copyright notice |
 

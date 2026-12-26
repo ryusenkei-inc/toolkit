@@ -14,6 +14,8 @@ export default defineConfig({
       { find: /^@ryusenkei\/core\/context$/, replacement: core('context/index.ts') },
       { find: /^@ryusenkei\/core\/trace$/, replacement: core('trace/index.ts') },
       { find: /^@ryusenkei\/core\/csv$/, replacement: core('csv/index.ts') },
+      { find: /^@ryusenkei\/core\/jobs$/, replacement: core('jobs/index.ts') },
+      { find: /^@ryusenkei\/core\/jobs\/cloudflare$/, replacement: core('jobs/cloudflare/index.ts') },
     ],
     // `.claude/`: リポの中の作業用の worktree、`.terraform/`: Terraform の作業のディレクトリ
     exclude: [...configDefaults.exclude, '.claude/**', '**/.terraform/**'],
