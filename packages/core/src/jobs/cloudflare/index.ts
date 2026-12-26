@@ -1,4 +1,4 @@
-import { log, logCode, logId } from '@ryusenkei/core';
+import { log, logCode, logId } from '../../index.ts';
 import { assertWorkflowId, DEFAULT_RETRIES, failureCode, isFinalFailure, type Json, type Retries, retriesOf, type StartInput, type Step, StepFailure, type StepOptions, StepWait, type WorkflowState, type Within, type Workflows, type WorkflowTable } from '../types.ts';
 
 /* Cloudflare Workflows の実装
