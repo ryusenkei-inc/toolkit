@@ -918,7 +918,7 @@ const claims = await verifier.verify(jwtFromRequest(request, 'authorization'));
 if (!claims.ok) return new Response(null, { status: 401 });
 ```
 
-- `algorithms` limits the accepted signatures (default RS256 and ES256). A key whose type doesn't fit the algorithm, or whose JWK `alg` differs from the token's, is rejected.
+- `algorithms` limits the accepted signatures (default RS256 and ES256). Add `'ML-DSA-65'` to accept it (RFC 9964: the JWK has `kty: "AKP"` and `alg: "ML-DSA-65"`); on Workers it needs the `webcrypto_modern_algorithms` compatibility flag. A key whose type doesn't fit the algorithm, or whose JWK `alg` differs from the token's, is rejected.
 - `iss` must equal `issuer`, and `aud` must contain `audience` (or one of an array).
 - The JWKS URL is not discovered from the issuer; pass it.
 
