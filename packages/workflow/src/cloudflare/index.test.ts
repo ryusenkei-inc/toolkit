@@ -37,7 +37,7 @@ type Context = { log: string[] };
 
 const event = (name: string, payload: null | Readonly<Record<string, number>> = null) => ({ instanceId: 'run-1', payload: { name, payload } });
 
-const runWith = (definitions: readonly WorkflowDefinition<never, Context>[], step: CloudflareStep, ctx: Context, name: string) => runCloudflareWorkflow(workflowTable(definitions), event(name), step, () => ctx);
+const runWith = (definitions: readonly WorkflowDefinition<never, Context>[], step: CloudflareStep, ctx: Context, name: string) => runCloudflareWorkflow(workflowTable(definitions), event(name), step, (_input, run) => run(ctx));
 
 describe('runCloudflareWorkflow', () => {
   it('再開のときに保存済みの手順を実行しないこと', async () => {

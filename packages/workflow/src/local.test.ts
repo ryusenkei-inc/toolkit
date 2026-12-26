@@ -14,7 +14,7 @@ const runner = (definitions: readonly WorkflowDefinition<never, Context>[], cont
   const waits: number[] = [];
   const workflows = localWorkflows({
     table: workflowTable(definitions),
-    context: () => context,
+    within: (_input, run) => run(context),
     wait: async (ms) => void waits.push(ms),
   });
   return { workflows, waits, context };
