@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.18.0
+
+### Added
+
+- `jwtVerifier` accepts ML-DSA-65 (RFC 9964) signatures. Add `'ML-DSA-65'` to `algorithms`; the key is a JWK with `kty: "AKP"` and `alg: "ML-DSA-65"`, chosen by `kid` as before. The default stays RS256 and ES256, so `@ryusenkei/web/access` and `lineIdTokenVerifier` do not accept it.
+- `JwtAlgorithm` includes `'ML-DSA-65'`.
+
+A token is rejected when its `alg` does not fit the key's `kty`, or when the AKP key has no `alg` or a different one. Where the runtime has no ML-DSA in Web Crypto, the key cannot be imported and the token is rejected. Workers need the `webcrypto_modern_algorithms` compatibility flag.
+
 ## 0.17.0
 
 Requires `@ryusenkei/core` 0.7, whose log fields are typed.

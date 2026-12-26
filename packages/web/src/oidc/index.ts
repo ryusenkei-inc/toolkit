@@ -4,7 +4,7 @@ import { ConfigError, err, ok, TransientError, type Result } from '@ryusenkei/co
 import { decodeBytes } from '../internal/encoding.ts';
 
 /** 署名の形式 */
-export type JwtAlgorithm = 'RS256' | 'ES256';
+export type JwtAlgorithm = 'RS256' | 'ES256' | 'ML-DSA-65';
 
 /** 検証を通った JWT のクレーム */
 export type JwtClaims = Readonly<Record<string, unknown>>;
@@ -16,7 +16,7 @@ export type JwtVerifierOptions = {
   audience: string | readonly string[] | undefined;
   /** 公開鍵の一覧（JWKS）の URL */
   jwksUrl: string | undefined;
-  /** 受け付ける署名の形式（既定は RS256 と ES256） */
+  /** 受け付ける署名の形式（既定は RS256 と ES256。ML-DSA-65 は指定したときだけ受ける） */
   algorithms?: readonly JwtAlgorithm[];
   /** 鍵の一覧の取得の時間切れ（ミリ秒、既定は5秒） */
   timeoutMs?: number;
@@ -38,9 +38,11 @@ const CACHE_MS = 60 * 60 * 1000;
 const REFRESH_MIN_MS = 30 * 1000;
 const DEFAULT_TIMEOUT_MS = 5000;
 
-const ALGORITHMS: Record<JwtAlgorithm, { kty: string; crv?: string; import: RsaHashedImportParams | EcKeyImportParams; verify: AlgorithmIdentifier | EcdsaParams }> = {
+// ML-DSA-65 は JWK の kty が AKP（RFC 9964）で、`alg` が必須。Web Crypto の実装（Node、Workers は互換フラグ `webcrypto_modern_algorithms`）がない環境では鍵を取り込めず、拒否になる
+const ALGORITHMS: Record<JwtAlgorithm, { kty: string; crv?: string; algRequired?: true; import: RsaHashedImportParams | EcKeyImportParams | Algorithm; verify: AlgorithmIdentifier | EcdsaParams }> = {
   RS256: { kty: 'RSA', import: { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' }, verify: 'RSASSA-PKCS1-v1_5' },
   ES256: { kty: 'EC', crv: 'P-256', import: { name: 'ECDSA', namedCurve: 'P-256' }, verify: { name: 'ECDSA', hash: 'SHA-256' } },
+  'ML-DSA-65': { kty: 'AKP', algRequired: true, import: { name: 'ML-DSA-65' }, verify: { name: 'ML-DSA-65' } },
 };
 
 const json = <T>(part: string): T | undefined => {
@@ -70,7 +72,7 @@ export function jwtFromRequest(request: Request, header: string | readonly strin
 
 /**
  * OIDC のプロバイダーが発行する JWT（ID トークン、アクセストークン、Cloudflare Access の JWT）の検証
- * - 署名（RS256・ES256、JWKS の鍵を `kid` で選ぶ）、`aud`、`iss`、`exp`・`nbf`（ずれは60秒まで）を検証
+ * - 署名（RS256・ES256、指定したときは ML-DSA-65。JWKS の鍵を `kid` で選ぶ）、`aud`、`iss`、`exp`・`nbf`（ずれは60秒まで）を検証
  * - 鍵の種類が署名の形式と合わないとき、JWK の `alg` がヘッダーと違うときは拒否する
  * - 鍵の一覧は1時間キャッシュし、知らない `kid` では取り直す（30秒に1回まで）
  * - 設定の不足は `ConfigError`、鍵の一覧の取得の失敗は `TransientError` を投げる
@@ -104,7 +106,7 @@ export function jwtVerifier(options: JwtVerifierOptions): JwtVerifier {
     let jwk = (await keys(url, false)).find((k) => k.kid === kid);
     if (!jwk) jwk = (await keys(url, true)).find((k) => k.kid === kid);
     const spec = ALGORITHMS[alg];
-    if (!jwk || jwk.kty !== spec.kty || (spec.crv && jwk.crv !== spec.crv) || (jwk.alg && jwk.alg !== alg)) return undefined;
+    if (!jwk || jwk.kty !== spec.kty || (spec.crv && jwk.crv !== spec.crv) || (spec.algRequired ? jwk.alg !== alg : jwk.alg && jwk.alg !== alg)) return undefined;
     const id = `${alg}:${kid}`;
     let key = imported.get(id);
     if (!key) {
