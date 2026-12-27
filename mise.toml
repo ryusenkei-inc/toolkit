@@ -1,4 +1,4 @@
 # ツールのバージョン（pnpm は package.json の packageManager で固定）
 [tools]
-node = "24"
+node = "26"
 terraform = "1"
