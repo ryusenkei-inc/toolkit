@@ -17,7 +17,7 @@ module "turnstile" {
 }
 ```
 
-Tags for the modules are `terraform-v<version>`. They don't contain `@`, so the npm publish workflow ignores them. The [CHANGELOG](CHANGELOG.md) lists what each tag changed.
+Tags for the modules are `terraform-v<version>`. They don't contain `@`, so the npm publish workflow ignores them.
 
 | Module | Creates | Outputs |
 | --- | --- | --- |

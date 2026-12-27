@@ -21,8 +21,7 @@
     "./company.json": "./dist/company.json"
   },
   "files": [
-    "dist",
-    "CHANGELOG.md"
+    "dist"
   ],
   "publishConfig": {
     "access": "public",

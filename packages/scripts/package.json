@@ -24,8 +24,7 @@
     "ryusenkei-search-console": "dist/search-console-cli.js"
   },
   "files": [
-    "dist",
-    "CHANGELOG.md"
+    "dist"
   ],
   "engines": {
     "node": ">=24"

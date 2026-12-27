@@ -933,7 +933,7 @@ if (!claims.ok) return new Response(null, { status: 401 });
 
 ## Versioning
 
-While the version is 0.x, a minor bump may break the API. See the [CHANGELOG](CHANGELOG.md) for what changed and how to migrate.
+While the version is 0.x, a minor bump may break the API.
 
 ## License
 

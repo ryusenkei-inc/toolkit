@@ -295,7 +295,7 @@ expect(await workflows.status('run-1')).toEqual({ state: 'completed', error: nul
 
 ## Versioning
 
-While the version is 0.x, a minor bump may break the API. See the [CHANGELOG](CHANGELOG.md) for what changed and how to migrate.
+While the version is 0.x, a minor bump may break the API.
 
 ## License
 

@@ -163,5 +163,3 @@ jobs:
 - major: a check is removed or changes incompatibly
 - minor: a check or an option is added. While the major version is 0, a breaking change is a minor too
 - patch: fixes and wording
-
-See the [CHANGELOG](CHANGELOG.md) for what each version changed.
