@@ -1,5 +1,5 @@
-// ロックの置き場所のアダプター: R2（S3 互換の API、署名は AWS Signature V4）と GCS（JSON API）
-// - 外部の SDK に依存しない。認証は使う側が渡す（R2 は `r2CredentialsOf` の値、GCS はアクセストークン）
+// ロックの置き場所のアダプター: R2（S3 互換の API、署名は AWS Signature V4）
+// - 外部の SDK に依存しない。認証は使う側が渡す（`r2CredentialsOf` の値）
 // - 失敗: 認証と権限（401、403）は `ConfigError`、接続の失敗と一時的な状態（408、429、5xx）は `TransientError`
 // - ほかの失敗は `UsageError`（`lock_*_failed`）
 import { createHash, createHmac } from 'node:crypto';
@@ -41,7 +41,7 @@ export function signS3Request(
   };
 }
 
-export type R2LockStoreOptions = Readonly<{
+type R2LockStoreOptions = Readonly<{
   accountId: string;
   bucket: string;
   /** ロックのキー（例: `deploy.lock`、`<リポ>/deploy.lock`） */
@@ -84,53 +84,5 @@ export function r2LockStore(options: R2LockStoreOptions): LockStore {
       if (!res.ok && res.status !== 404) throw await httpFailure(res, 'lock_remove_failed', 'ロックの削除の失敗');
     },
     removeRequest: () => request('DELETE'),
-  };
-}
-
-export type GcsLockStoreOptions = Readonly<{
-  bucket: string;
-  key: string;
-  /** アクセストークン（`gcloudAccessToken()` など。権限はバケットのオブジェクトの読み書き） */
-  accessToken: () => Promise<string> | string;
-  fetch?: typeof fetch;
-}>;
-
-const GCS = 'https://storage.googleapis.com';
-
-/**
- * GCS のオブジェクトのロック（JSON API）
- * - 版は generation。作るときは `ifGenerationMatch=0`、上書きはその generation。条件が合わない応答（412）は `null`
- * - 終了の処理で消す要求には、最後に使ったトークンを使う
- */
-export function gcsLockStore(options: GcsLockStoreOptions): LockStore {
-  const fetcher = options.fetch ?? fetch;
-  const object = `${GCS}/storage/v1/b/${encodeURIComponent(options.bucket)}/o/${encodeURIComponent(options.key)}`;
-  let lastToken = '';
-  const headers = async (extra: Record<string, string> = {}) => {
-    lastToken = await options.accessToken();
-    return { authorization: `Bearer ${lastToken}`, ...extra };
-  };
-  const timeout = () => AbortSignal.timeout(15_000);
-  return {
-    name: `gs://${options.bucket}/${options.key}`,
-    async read(): Promise<StoredLock | null> {
-      const res = await sendOrThrow('ロックの置き場所（GCS）', async () => fetcher(`${object}?alt=media`, { headers: await headers(), signal: timeout() }));
-      if (res.status === 404) return null;
-      if (!res.ok) throw await httpFailure(res, 'lock_read_failed', 'ロックの読み込みの失敗');
-      return { content: await res.text(), version: res.headers.get('x-goog-generation') ?? '' };
-    },
-    async write(content, ifVersion) {
-      const query = new URLSearchParams({ uploadType: 'media', name: options.key, ifGenerationMatch: ifVersion ?? '0' });
-      const res = await sendOrThrow('ロックの置き場所（GCS）', async () => fetcher(`${GCS}/upload/storage/v1/b/${encodeURIComponent(options.bucket)}/o?${query}`, { method: 'POST', headers: await headers({ 'content-type': 'application/json' }), body: content, signal: timeout() }));
-      if (res.status === 412) return null;
-      if (!res.ok) throw await httpFailure(res, 'lock_write_failed', 'ロックの書き込みの失敗');
-      const body = (await res.json()) as { generation?: string };
-      return String(body.generation ?? '');
-    },
-    async remove() {
-      const res = await sendOrThrow('ロックの置き場所（GCS）', async () => fetcher(object, { method: 'DELETE', headers: await headers(), signal: timeout() }));
-      if (!res.ok && res.status !== 404) throw await httpFailure(res, 'lock_remove_failed', 'ロックの削除の失敗');
-    },
-    removeRequest: () => ({ url: object, method: 'DELETE', headers: { authorization: `Bearer ${lastToken}` } }),
   };
 }

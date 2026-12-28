@@ -21,7 +21,7 @@ export function licenseAllowed(expression: string, options: Readonly<{ allowed?:
 /** `pnpm licenses list --json` の形（ライセンスごとのパッケージ） */
 export type LicenseListing = Readonly<Record<string, readonly Readonly<{ name: string; versions: readonly string[] }>[]>>;
 
-export type LicenseCheckOptions = Readonly<{
+type LicenseCheckOptions = Readonly<{
   /** 許可するライセンス（既定は `DEFAULT_ALLOWED_LICENSES`） */
   allowed?: Iterable<string>;
   /** ライセンスによらず許可するパッケージの名前（確かめた理由をリポに書く） */

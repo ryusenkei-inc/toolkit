@@ -1,6 +1,6 @@
 # @ryusenkei/scripts
 
-Shared scripts for RYUSENKEI repositories: running child processes on Windows and elsewhere, managing the root `.env` and sending its values to GitHub and Cloudflare Workers, a deploy lock on R2 or GCS, post-deploy URL checks, Search Console verification and sitemap submission, an npm license check, and applying the standard GitHub repository settings.
+Shared scripts for RYUSENKEI repositories: running child processes on Windows and elsewhere, managing the root `.env` and sending its values to GitHub and Cloudflare Workers, a deploy lock on R2, post-deploy URL checks, Search Console verification and sitemap submission, an npm license check, and applying the standard GitHub repository settings.
 
 ## Install
 
@@ -136,7 +136,7 @@ A name ending in `Sync` blocks until the process ends; the others return a `Prom
 | `execFiltered(command, args, keep, options?)` | `Promise<number>` (exit code) | prints only the stdout lines `keep` accepts, for output that contains secrets |
 | `startProcess(command, args, options?)` / `stopProcess(child)` | a `ChildProcess` | long-running processes, stopped with their children |
 
-All of them use [cross-spawn](https://github.com/moxystudio/node-cross-spawn), so `.cmd` shims such as `pnpm` and `npx` work on Windows without a shell. `currentRepo({ cwd? })` gives `owner/name` of the working tree, from `gh`.
+All of them use [cross-spawn](https://github.com/moxystudio/node-cross-spawn), so `.cmd` shims such as `pnpm` and `npx` work on Windows without a shell.
 
 ## Deploy lock
 
@@ -155,7 +155,6 @@ await withDeployLock(store, async () => {
 ```
 
 - `withDeployLock(store, fn, options)` throws `DeployLockHeldError` (with the holder and since when) while another deploy holds the lock, and removes the lock when `fn` ends.
-- `acquireDeployLock(store, options)` gives `{ kind: 'acquired', lock }` or `{ kind: 'held', lock }`, for scripts that release by hand (`lock.release()`).
 - A lock older than `staleMs` (60 minutes by default; about twice your longest deploy) is the remains of a stopped deploy and is overwritten; `lock.stale` tells you whose it was.
 - With `releaseOnExit` (the default), the lock is also removed when the process exits, including `process.exit` and Ctrl+C.
 - `release()` only removes the lock if it is still yours.
@@ -163,9 +162,6 @@ await withDeployLock(store, async () => {
 | Store | Where | Credentials |
 | --- | --- | --- |
 | `r2LockStore({ accountId, bucket, key, credentials })` | An R2 object, through the S3 API (`If-None-Match` / `If-Match` on the ETag) | S3 credentials (`{ accessKeyId, secretAccessKey }`): `r2CredentialsOf(token, accountId)` from the Terraform token, or an R2 API token. `s3CredentialsEnv(credentials)` turns them into `AWS_ACCESS_KEY_ID` and `AWS_SECRET_ACCESS_KEY` |
-| `gcsLockStore({ bucket, key, accessToken })` | A GCS object, through the JSON API (`ifGenerationMatch`) | An access token function, such as `gcloudAccessToken()` |
-
-A store is `{ name, read, write, remove, removeRequest }` (`LockStore`), so another backend fits in the same way. `lockStateOf(content, { now?, staleMs? })` reads a stored lock without a store.
 
 ## Post-deploy checks
 
@@ -203,13 +199,12 @@ npx ryusenkei-search-console sitemaps sc-domain:example.com
 
 Exit status: 0 on success, 1 when an API call fails, and 2 for a usage error. `--help` prints the usage and exits with 0.
 
-Put the TXT value into DNS with the Terraform module `search-console-verification`. The same calls are exported as functions: `siteVerificationToken`, `verifyDomain`, `addSite`, `submitSitemap`, `listSitemaps`, and `domainProperty`.
+Put the TXT value into DNS with the Terraform module `search-console-verification`.
 
 Credentials are yours to provide; nothing here creates keys:
 
-- `GOOGLE_APPLICATION_CREDENTIALS` set to a service account key file: `serviceAccountToken(key, scopes)` signs a JWT and gets a token. Add the service account as an owner of the property (or verify with its own TXT value) before it can submit sitemaps.
-- `googleAccessToken(scopes, { env? })` picks between the two from `GOOGLE_APPLICATION_CREDENTIALS`. A rejected key (400) or a missing gcloud login throws `ConfigError`.
-- Otherwise, your gcloud login (`gcloudAccessToken()`). Log in once with the Search Console scopes:
+- `GOOGLE_APPLICATION_CREDENTIALS` set to a service account key file: the CLI signs a JWT and gets a token. Add the service account as an owner of the property (or verify with its own TXT value) before it can submit sitemaps.
+- Otherwise, your gcloud login. A rejected key (400) or a missing gcloud login is a `ConfigError`. Log in once with the Search Console scopes:
 
   ```sh
   gcloud auth application-default login --scopes=openid,https://www.googleapis.com/auth/cloud-platform,https://www.googleapis.com/auth/webmasters,https://www.googleapis.com/auth/siteverification
@@ -230,7 +225,7 @@ Credentials are yours to provide; nothing here creates keys:
 npx ryusenkei-licenses [--prod] [--allow <SPDX id>]... [--ignore <package>]...
 ```
 
-Reads `pnpm licenses list --json` and fails on a dependency whose license is not allowed. The default list (`DEFAULT_ALLOWED_LICENSES`) is 0BSD, Apache-2.0, BSD-2-Clause, BSD-3-Clause, CC0-1.0, ISC, MIT, MIT-0, MPL-2.0, Unicode-3.0, Unlicense, and Zlib, which suits a product you sell. SPDX expressions with `OR`, `AND`, and `WITH` are understood. Write down why you allowed a license or ignored a package. Exit status: 0 when every license is allowed, 1 for a disallowed license or a failed `pnpm licenses list`, and 2 for a usage error; `--help` exits with 0. `licenseAllowed(expression, { allowed? })` and `licenseViolations(listing, { allowed?, ignore? })` are exported for your own scripts.
+Reads `pnpm licenses list --json` and fails on a dependency whose license is not allowed. The default list is 0BSD, Apache-2.0, BSD-2-Clause, BSD-3-Clause, CC0-1.0, ISC, MIT, MIT-0, MPL-2.0, Unicode-3.0, Unlicense, and Zlib, which suits a product you sell. SPDX expressions with `OR`, `AND`, and `WITH` are understood. Write down why you allowed a license or ignored a package. Exit status: 0 when every license is allowed, 1 for a disallowed license or a failed `pnpm licenses list`, and 2 for a usage error; `--help` exits with 0.
 
 ## Repository settings
 

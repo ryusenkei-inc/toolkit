@@ -1,11 +1,11 @@
 // デプロイのロック: 同じ時間帯に2か所（別のセッション、別の端末）から本番を変えないため
-// - 置き場所はポート `LockStore`。アダプターは R2（`r2LockStore`）と GCS（`gcsLockStore`）
+// - 置き場所はポート `LockStore`。アダプターは R2（`r2LockStore`）
 // - 内容は持ち主と開始の日時の JSON。古いロック（`staleMs` を過ぎたもの）は、途中で止まったデプロイの残りとみなして上書きする
 // - 書き込みは条件つき（ないときだけ作る、読んだ版のときだけ上書き）なので、同時に取りにいっても1つだけが取れる
 import { spawnSync } from 'node:child_process';
 import { hostname } from 'node:os';
 
-/** 保存済みのロックと、その版（R2 は ETag、GCS は generation） */
+/** 保存済みのロックと、その版（R2 は ETag） */
 export type StoredLock = Readonly<{ content: string; version: string }>;
 
 /** 終了の処理の中で同期で送る HTTP の要求 */
@@ -26,7 +26,7 @@ export type LockStore = Readonly<{
 }>;
 
 /** ロックの内容 */
-export type DeployLockInfo = Readonly<{ owner: string; at: string }>;
+type DeployLockInfo = Readonly<{ owner: string; at: string }>;
 
 /** 古いとみなす既定の経過の時間（60分） */
 export const DEFAULT_STALE_MS = 60 * 60_000;
@@ -54,7 +54,7 @@ export function lockStateOf(
   return now - Date.parse(lock.at) > staleMs ? { kind: 'free', stale: lock } : { kind: 'held', lock };
 }
 
-export type DeployLockOptions = {
+type DeployLockOptions = {
   /** 持ち主の表示（既定は `<ホスト名>:<PID>`。コミットを足すと見分けやすい） */
   owner?: string;
   /** 古いとみなす経過の時間（ミリ秒、既定は60分。デプロイの最長の所要時間の約2倍にする） */
@@ -75,7 +75,7 @@ export type DeployLock = DeployLockInfo & Readonly<{
   release(): Promise<void>;
 }>;
 
-export type AcquireResult = Readonly<{ kind: 'acquired'; lock: DeployLock } | { kind: 'held'; lock: DeployLockInfo }>;
+type AcquireResult = Readonly<{ kind: 'acquired'; lock: DeployLock } | { kind: 'held'; lock: DeployLockInfo }>;
 
 /** ほかのデプロイが実行中（`withDeployLock` が投げる） */
 export class DeployLockHeldError extends Error {
@@ -146,6 +146,6 @@ export async function withDeployLock<T>(store: LockStore, fn: (lock: DeployLock)
 const SEND = "let s='';process.stdin.on('data',(c)=>(s+=c)).on('end',async()=>{const r=JSON.parse(s);try{await fetch(r.url,{method:r.method,headers:r.headers,signal:AbortSignal.timeout(10000)})}catch{process.exitCode=1}})";
 
 /** HTTP の要求を同期で送る（失敗は無視） */
-export function sendSync(request: HttpRequestInit): void {
+function sendSync(request: HttpRequestInit): void {
   spawnSync(process.execPath, ['-e', SEND], { input: JSON.stringify(request), stdio: ['pipe', 'ignore', 'ignore'], timeout: 15_000 });
 }

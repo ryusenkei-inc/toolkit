@@ -14,7 +14,7 @@ import { httpFailure, send } from './failure.ts';
  * アクセストークンを返す関数（期限の前に作り直す）
  * - `quotaProject` がある場合（利用者の認証）、API の呼び出しに `x-goog-user-project` で送る。取れなければ `ConfigError`
  */
-export type AccessToken = (() => Promise<string>) & { quotaProject?: () => string };
+type AccessToken = (() => Promise<string>) & { quotaProject?: () => string };
 
 export const GOOGLE_SCOPES = {
   /** Search Console（プロパティの追加、sitemap の送信と一覧） */
@@ -26,7 +26,7 @@ export const GOOGLE_SCOPES = {
 } as const;
 
 /** サービスアカウントの鍵（JSON）の使う項目 */
-export type ServiceAccountKey = Readonly<{ client_email: string; private_key: string; token_uri?: string }>;
+type ServiceAccountKey = Readonly<{ client_email: string; private_key: string; token_uri?: string }>;
 
 const base64url = (data: string | Buffer) => Buffer.from(data).toString('base64url');
 
@@ -168,7 +168,7 @@ export async function submitSitemap(siteUrl: string, sitemapUrl: string, options
 }
 
 /** 送った sitemap の状態 */
-export type SitemapStatus = Readonly<{ path: string; lastSubmitted?: string; lastDownloaded?: string; isPending?: boolean; errors?: string; warnings?: string }>;
+type SitemapStatus = Readonly<{ path: string; lastSubmitted?: string; lastDownloaded?: string; isPending?: boolean; errors?: string; warnings?: string }>;
 
 /** 送った sitemap の一覧 */
 export async function listSitemaps(siteUrl: string, options: ApiOptions): Promise<readonly SitemapStatus[]> {
