@@ -24,7 +24,7 @@ export type CsvEncodeOptions = Readonly<{
 }>;
 
 /** 読み取りの失敗。`unterminated_quote` は閉じない引用符、`invalid_quote` は閉じた引用符の後の余分な文字 */
-export type CsvParseError = 'unterminated_quote' | 'invalid_quote';
+type CsvParseError = 'unterminated_quote' | 'invalid_quote';
 
 /** 読み取りの結果。失敗は `line` に行の番号（1から、引用の中の改行も数える） */
 export type CsvParseResult = Readonly<{ ok: true; value: string[][] }> | Readonly<{ ok: false; error: CsvParseError; line: number }>;

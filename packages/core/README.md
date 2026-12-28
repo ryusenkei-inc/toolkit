@@ -81,7 +81,7 @@ log('warn', 'rate_limit_fallback', { key: 'ip', project: logId(project.id), retr
 | `logCode(value)` | `LogCode` | Codes held in a variable, or from a library (`ECONNRESET`). Anything but letters, digits, and `_.:-` up to 64 characters becomes `invalid_code` |
 | `logTime(value)` | `LogTime` | A `Date` or epoch milliseconds as ISO 8601. An invalid time is `null` |
 
-- `LogFields` is the checked form that is passed around (`setLogContext`, `ErrorContext`). Its strings are branded values only. `CheckedLogFields<F>` is the check that `log` applies, for wrapping `log` in a generic function.
+- `LogFields` is the checked form that is passed around (`setLogContext`, `ErrorContext`). Its strings are branded values only.
 - The `error` field takes any value and goes through `serializeError`, which writes only the name, the `code` (a code-like string or a number), the stack frame locations (file, line, and column, up to 8), and one level of `cause`. It never writes the message, the first line of the stack, or the error's own fields (such as `key` or `retryAfterSec`), because messages from libraries can contain values. A value that isn't an `Error` becomes `{ "name": "NonError" }`.
 
 ### Context on every line

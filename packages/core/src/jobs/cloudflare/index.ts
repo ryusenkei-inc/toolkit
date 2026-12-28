@@ -7,7 +7,7 @@ import { assertWorkflowId, DEFAULT_RETRIES, failureCode, isFinalFailure, type Js
    - 再試行する失敗は、コードを文にした Error で投げ直す（Cloudflare は例外の文だけを run に戻すため） */
 
 /** Cloudflare の手順の設定（WorkflowStepConfig の使う部分） */
-export type CloudflareStepConfig = Readonly<{ retries: Readonly<{ limit: number; delay: number; backoff: 'constant' | 'linear' | 'exponential' }> }>;
+type CloudflareStepConfig = Readonly<{ retries: Readonly<{ limit: number; delay: number; backoff: 'constant' | 'linear' | 'exponential' }> }>;
 
 /** Cloudflare の WorkflowStep（使う部分） */
 export type CloudflareStep = Readonly<{

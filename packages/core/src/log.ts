@@ -1,4 +1,4 @@
-export type LogLevel = 'debug' | 'info' | 'warn' | 'error';
+type LogLevel = 'debug' | 'info' | 'warn' | 'error';
 
 declare const LOG_BRAND: unique symbol;
 type Branded<K extends string> = string & { readonly [LOG_BRAND]: K };
@@ -11,7 +11,7 @@ export type LogCode = Branded<'code'>;
 export type LogTime = Branded<'time'>;
 
 /** ログの項目の1つの値 */
-export type LogScalar = LogId | LogCode | LogTime | number | boolean | null;
+type LogScalar = LogId | LogCode | LogTime | number | boolean | null;
 /** ログの項目の値（値か、値の配列） */
 export type LogValue = LogScalar | readonly LogScalar[];
 /**
@@ -33,7 +33,7 @@ type ValueOf<V> = V extends undefined ? V : V extends readonly unknown[] ? (V[nu
  */
 export type CheckedLogFields<F> = { readonly [K in keyof F]: K extends 'error' ? unknown : ValueOf<F[K]> };
 /** `log` が受ける事象のコード。文字列のリテラルか `LogCode` */
-export type CheckedLogCode<E extends string> = E & (string extends E ? LogCode : unknown);
+type CheckedLogCode<E extends string> = E & (string extends E ? LogCode : unknown);
 
 /** 識別子をログに書ける値にする。個人情報（メールアドレス、氏名など）を識別子として渡さない */
 export const logId = (value: string | number): LogId => String(value) as LogId;
@@ -54,7 +54,7 @@ export function logTime(value: Date | number): LogTime | null {
 }
 
 /** ログに書く例外の形 */
-export type SerializedError = Readonly<{ name: string; code?: string | number; stack?: readonly string[]; cause?: SerializedError }>;
+type SerializedError = Readonly<{ name: string; code?: string | number; stack?: readonly string[]; cause?: SerializedError }>;
 
 const STACK_FRAMES = 8;
 const NAME = /^[A-Za-z0-9_$.]{1,64}$/;
@@ -108,7 +108,7 @@ function withoutMessage(stack: string, message: string): string {
 }
 
 /** ログの各行に足す文脈の項目を返す関数（実行中のリクエストの traceId など） */
-export type LogContextProvider = () => LogFields | undefined;
+type LogContextProvider = () => LogFields | undefined;
 
 let contextOf: LogContextProvider | undefined;
 
