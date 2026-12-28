@@ -1,6 +1,6 @@
 # @ryusenkei/company
 
-RYUSENKEI's company values for [`@ryusenkei/web`](../web): the operator, legal defaults, and contact defaults. Products pass them to `@ryusenkei/web/legal` and `@ryusenkei/web/form/server` instead of copying them.
+RYUSENKEI's company values for [`@ryusenkei/web`](../web): the operator and legal defaults. Products pass them to `@ryusenkei/web/legal` instead of copying them.
 
 ## Install
 
@@ -15,8 +15,6 @@ pnpm add @ryusenkei/company
 | `operator` | The operator. The company is being set up, so the name row reads `設立準備中`; the representative, address, and phone are disclosed on request | `Operator` in `privacyPolicy`, `tokushoNotice`, `operatorRows`, `copyrightLine` |
 | `retention` | Default retention periods (an inquiry is kept for a year) | `collected[].retention` |
 | `services` | Common external services with their provider, country, role, and purpose. Add the `items` your product sends | `services` in `privacyPolicy` |
-| `contact` | The sender name and the recipient of form notifications | `mailDestination` (the `from` address is on your product's Email Sending domain) |
-| `CONTACT_EMAIL` | The contact address, also where disclosure requests go | — |
 | `copyright(options?)`, `copyrightHtml(options?)` | The copyright notice `© RYUSENKEI` (no year), with a link to the company site by default | The site footer |
 
 ```ts

@@ -1,9 +1,9 @@
-// RYUSENKEI の会社の値。@ryusenkei/web の `legal` と `form/server` に渡すほか、サイトの著作権の表示を出す
+// RYUSENKEI の会社の値。@ryusenkei/web の `legal` に渡すほか、サイトの著作権の表示を出す
 // 個人名とインフラの値（アカウントの ID、ゾーン）は入れない。代表者などは「請求があれば開示」にする
 import type { ExternalService, Operator, Retention } from '@ryusenkei/web/legal';
 
 /** 窓口のメールアドレス（問い合わせ全般、請求開示の請求先） */
-export const CONTACT_EMAIL = 'hi@ryusenkei.co.jp';
+const CONTACT_EMAIL = 'hi@ryusenkei.co.jp';
 
 /**
  * 運営者
@@ -38,12 +38,6 @@ export const services = {
   identityPlatform: { name: 'Identity Platform', provider: 'Google LLC', country: '米国', role: 'processor', purpose: 'ログイン（本人の確認）' },
   stripe: { name: 'Stripe', provider: 'Stripe, Inc.', country: '米国', role: 'processor', purpose: '決済' },
 } as const satisfies Record<string, Omit<ExternalService, 'items'>>;
-
-/** 窓口の既定値（`mailDestination` の送信者名と宛先。送信元のアドレスは、Email Sending を設定したプロダクトのドメインのもの） */
-export const contact = {
-  fromName: 'RYUSENKEI',
-  to: { email: CONTACT_EMAIL, name: 'RYUSENKEI' },
-} as const;
 
 /** 著作権の表示（各製品のサイトで同じ表記にする） */
 export type Copyright = {

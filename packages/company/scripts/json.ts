@@ -2,6 +2,6 @@
 import { writeFileSync } from 'node:fs';
 
 const company = await import(new URL('../dist/index.js', import.meta.url).href);
-const { CONTACT_EMAIL, operator, retention, services, contact, copyright } = company;
+const { operator, retention, services, copyright } = company;
 const { text, href } = copyright();
-writeFileSync(new URL('../dist/company.json', import.meta.url), `${JSON.stringify({ contactEmail: CONTACT_EMAIL, operator, retention, services, contact, copyright: { text, href } }, null, 2)}\n`);
+writeFileSync(new URL('../dist/company.json', import.meta.url), `${JSON.stringify({ operator, retention, services, copyright: { text, href } }, null, 2)}\n`);
