@@ -39,6 +39,6 @@ export function scopeOf(changed: string[], dirs: string[], importers: string[], 
 }
 
 /** ファイルを含むワークスペースのパッケージ（最も深いディレクトリ、どれにも含まれなければ undefined） */
-export function packageDirOf(dirs: string[], file: string): string | undefined {
+function packageDirOf(dirs: string[], file: string): string | undefined {
   return dirs.filter((dir) => file.startsWith(`${dir}/`)).sort((a, b) => b.length - a.length)[0];
 }

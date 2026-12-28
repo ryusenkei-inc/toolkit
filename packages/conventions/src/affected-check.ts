@@ -8,10 +8,10 @@ import { GLOBAL_FILES, nearestBase, scopeOf, type Candidate } from './affected.t
 import { workspaceDirs } from './deps-check.ts';
 
 export type CheckStep = { name: string; command: string; args: string[] };
-export type CheckContext = { base: string | undefined; changed: string[]; full: boolean };
-export type CheckResult = { name: string; ok: boolean; output: string };
+type CheckContext = { base: string | undefined; changed: string[]; full: boolean };
+type CheckResult = { name: string; ok: boolean; output: string };
 
-export type AffectedCheckOptions = {
+type AffectedCheckOptions = {
   /** GLOBAL_FILES に足す、変更されたらすべてを検査するファイル */
   globalFiles?: (string | RegExp)[];
   /** 型検査・テストと並列に実行する軽い検査（数秒で終わる、全体にかかるもの） */
