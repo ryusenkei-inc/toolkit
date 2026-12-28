@@ -3,7 +3,7 @@ import type { Problem } from '@ryusenkei/core';
 import { isEmailAddress } from '../mail/index.ts';
 
 /** 項目の種類。長さは HTML の `maxlength` と同じ UTF-16 の単位で数える */
-export type FieldSpec =
+type FieldSpec =
   | Readonly<{ kind: 'text' | 'multiline'; maxLength: number; minLength?: number }>
   | Readonly<{ kind: 'email'; maxLength?: number }>
   | Readonly<{ kind: 'url'; maxLength: number; hosts?: readonly string[] }>
@@ -14,12 +14,12 @@ export type FieldSpec =
  * 別の項目の値がどれかに一致するときだけ必須にする（項目をまたぐ規則を、関数なしの宣言で書く）
  * - 参照する項目が `multiChoice` なら、選んだ値のどれかが `in` に含まれるとき
  */
-export type RequiredWhen = Readonly<{ field: string; in: readonly string[] }>;
+type RequiredWhen = Readonly<{ field: string; in: readonly string[] }>;
 
 export type FieldEntry = FieldSpec & Readonly<{ required?: boolean; requiredWhen?: RequiredWhen }>;
 
 /** 項目の値。`multiChoice` は選んだ値の配列（宣言の `choices` の順）、ほかは文字列 */
-export type FieldValue = string | readonly string[];
+type FieldValue = string | readonly string[];
 
 export type FormValues<F extends string = string> = Partial<Record<F, FieldValue>>;
 
@@ -147,4 +147,4 @@ export function parseForm<F extends string>(form: Form<F>, input: Input): ParseR
   return problems.length ? { ok: false, problems } : { ok: true, values };
 }
 
-export { FORM_MESSAGES_JA, formMessage, problemMessage, type FormMessageCode, type FormMessageOptions, type FormMessages } from './messages.ts';
+export { FORM_MESSAGES_JA, formMessage, problemMessage, type FormMessages } from './messages.ts';

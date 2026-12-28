@@ -32,7 +32,7 @@ export type TokushoDeclaration =
   | (Common & Readonly<{ finalConfirmationScreen: true; price: Readonly<{ disclosure: 'public'; value: string }> }>)
   | (Common & Readonly<{ finalConfirmationScreen: false; price: Disclosure }>);
 
-export type TokushoNotice = Readonly<{ title: string; rows: readonly Row[]; updatedOn: string; omitted: boolean }>;
+type TokushoNotice = Readonly<{ title: string; rows: readonly Row[]; updatedOn: string; omitted: boolean }>;
 
 const show = (d: Disclosure): string => (d.disclosure === 'public' ? d.value : ON_REQUEST_TEXT);
 

@@ -6,10 +6,10 @@ import { decodeBytes as decode, encodeBytes as encode } from '../internal/encodi
 import type { WebhookVerifyError } from './index.ts';
 
 /** 署名の鍵（`whsec_<base64>`）。鍵の入れ替えの間は新しい鍵を先、古い鍵を後に並べる */
-export type StandardWebhookSecrets = string | readonly string[];
+type StandardWebhookSecrets = string | readonly string[];
 
 /** 署名の対象 */
-export type StandardWebhookParts = Readonly<{
+type StandardWebhookParts = Readonly<{
   /** 通知の ID（再送でも同じ値。受け手はこれで重複を除く） */
   id: string;
   /** 本文（受けたまま、または送るまま） */
@@ -17,21 +17,21 @@ export type StandardWebhookParts = Readonly<{
 }>;
 
 /** 検証に通った通知の ID と時刻（秒） */
-export type StandardWebhookVerified = Readonly<{ id: string; timestamp: number }>;
+type StandardWebhookVerified = Readonly<{ id: string; timestamp: number }>;
 
-export type StandardWebhookOptions = Readonly<{
+type StandardWebhookOptions = Readonly<{
   /** 今の時刻（ミリ秒）を返す関数（既定は `Date.now`） */
   now?: () => number;
 }>;
 
-export type VerifyStandardWebhookOptions = StandardWebhookOptions &
+type VerifyStandardWebhookOptions = StandardWebhookOptions &
   Readonly<{
     /** 署名の時刻と今の時刻のずれの許容（秒、既定は300）。範囲の中の再送は ID で除く */
     toleranceSec?: number;
   }>;
 
 /** ヘッダーの名前 */
-export const STANDARD_WEBHOOK_HEADERS = { id: 'webhook-id', timestamp: 'webhook-timestamp', signature: 'webhook-signature' } as const;
+const STANDARD_WEBHOOK_HEADERS = { id: 'webhook-id', timestamp: 'webhook-timestamp', signature: 'webhook-signature' } as const;
 
 const PREFIX = 'whsec_';
 const enc = new TextEncoder();

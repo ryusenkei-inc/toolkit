@@ -8,7 +8,7 @@ import { signWebhook, type WebhookScheme, type WebhookSecrets } from '../webhook
 import { parseForm, type Form, type FormValues } from './index.ts';
 
 /** bot の判定に渡す値 */
-export type BotCheckInput = Readonly<{ token: string | null | undefined; remoteIp?: string; action?: string }>;
+type BotCheckInput = Readonly<{ token: string | null | undefined; remoteIp?: string; action?: string }>;
 
 /**
  * bot の判定のポート（`@ryusenkei/web/turnstile` の `turnstileBotCheck` が実装）
@@ -20,13 +20,13 @@ export type BotCheck<E extends string = string> = Readonly<{ verify(input: BotCh
 export type RateLimiter<E extends string = string> = Readonly<{ limit(key: string): Promise<Result<void, E>> }>;
 
 /** 主体の認証に渡す値。`field` は本文の項目の文字列の値 */
-export type AuthenticateInput = Readonly<{ request: Request; field(name: string): string | undefined }>;
+type AuthenticateInput = Readonly<{ request: Request; field(name: string): string | undefined }>;
 
 /**
  * 認証を通った主体
  * - `credential`: 認証に使ったトークン（ID トークンなど）。届け先が自分で検証し直すときに `httpDestination` の `credential` で渡す
  */
-export type Authenticated = Readonly<{ subject: string; credential?: string }>;
+type Authenticated = Readonly<{ subject: string; credential?: string }>;
 
 /**
  * 送信した主体（LINE のユーザーなど）の認証のポート（`jwtAuthenticator` が実装）
@@ -36,7 +36,6 @@ export type Authenticator<E extends string = string> = Readonly<{ authenticate(i
 
 /**
  * 主体ごとに1回だけ受け付けるためのポート
- * - 実装: `@ryusenkei/web/cloudflare` の `d1SubmissionOnce`
  * - 試験と手元の開発の実装: `@ryusenkei/web/form/testing` の `memorySubmissionOnce`
  * - `scope` は受け付けの単位（既定はフォームの名前）、`subject` は認証した主体
  * - `claim` は同時の送信でも1つだけが成功する。届け先がすべて失敗したら `release` で戻す
@@ -50,14 +49,13 @@ export type SubmissionOnce = Readonly<{
 
 /**
  * キーごとの日ごとの受付の上限のポート
- * - 実装: `@ryusenkei/web/cloudflare` の `d1DailyQuota`
  * - 試験と手元の開発の実装: `@ryusenkei/web/form/testing` の `memoryDailyQuota`
  * - `take` は、その日の数が `limit` 未満なら1つ数えて成功する。日の区切りの時間帯は実装を作るときに渡す
  */
 export type DailyQuota = Readonly<{ take(key: string, limit: number): Promise<Result<void, 'quota_exceeded'>> }>;
 
 /** 回数の制限と日ごとの上限のキーを決める関数に渡す値 */
-export type SubmissionKeyInput = Readonly<{ ip: string | undefined; form: string; subject: string | undefined }>;
+type SubmissionKeyInput = Readonly<{ ip: string | undefined; form: string; subject: string | undefined }>;
 
 /**
  * 受け取った送信

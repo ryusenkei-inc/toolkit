@@ -10,7 +10,7 @@ export type SendEmailBinding = {
   send(message: { from: BindingAddress; to: BindingAddress[]; replyTo?: BindingAddress; subject: string; text: string; html?: string }): Promise<{ messageId: string }>;
 };
 
-export type CloudflareMailerOptions = Readonly<{
+type CloudflareMailerOptions = Readonly<{
   /** binding の名前（`ConfigError` の `key` に入れる） */
   name?: string;
 }>;

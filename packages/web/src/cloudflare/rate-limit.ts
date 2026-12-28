@@ -4,7 +4,7 @@ import type { RateLimiter } from '../form/server.ts';
 /** Workers の Rate Limiting の binding（使う部分だけの型。`@cloudflare/workers-types` に依存しない） */
 export type RateLimitBinding = { limit(options: { key: string }): Promise<{ success: boolean }> };
 
-export type CloudflareRateLimiterOptions = {
+type CloudflareRateLimiterOptions = {
   /** binding がないときの扱い。`error`（既定）は `ConfigError` を投げ、`allow` は制限せずに通す（手元の開発や、制限を任意にする構成） */
   whenMissing?: 'error' | 'allow';
   /** binding の名前（`ConfigError` の `key` に入れる） */

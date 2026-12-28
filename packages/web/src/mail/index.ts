@@ -15,7 +15,7 @@ export type Mail = {
  * メール送信の業務の失敗
  * - 基盤の失敗（送信の API の障害）は `TransientError`、送信元の未認証・binding の不足は `ConfigError` を投げる
  */
-export type MailError =
+type MailError =
   | 'invalid_input' // 宛先の形式の誤り、ヘッダーへの改行の混入（ヘッダーの差し込みを防ぐ）
   | 'rejected'; // 送信先・送信の API が受け付けない
 

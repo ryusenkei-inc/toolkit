@@ -65,7 +65,7 @@ export function canonicalRedirect(request: Request, options: NormalizeOptions & 
 // メタタグ
 
 /** OG の画像。`url` は絶対 URL */
-export type OgImage = Readonly<{ url: string; alt?: string; width?: number; height?: number; type?: string }>;
+type OgImage = Readonly<{ url: string; alt?: string; width?: number; height?: number; type?: string }>;
 
 export type MetaInput = Readonly<{
   /** `<title>` の文字列（サイト名との連結は使う側） */
@@ -127,7 +127,7 @@ export function metaTags(input: MetaInput): HeadTag[] {
 const escapeHtml = (text: string): string => text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
 /** head の要素の HTML（1行に1要素） */
-export function headHtml(tags: readonly HeadTag[]): string {
+function headHtml(tags: readonly HeadTag[]): string {
   return tags
     .map((t) =>
       t.tag === 'title'
@@ -256,7 +256,7 @@ export function itemListJsonLd(items: readonly Readonly<{ name: string; url: str
 export type SitemapEntry = Readonly<{ loc: string; lastmod?: string; changefreq?: 'always' | 'hourly' | 'daily' | 'weekly' | 'monthly' | 'yearly' | 'never'; priority?: number }>;
 
 /** 1つの sitemap に入れられる URL の数（sitemaps.org の上限） */
-export const SITEMAP_MAX_URLS = 50_000;
+const SITEMAP_MAX_URLS = 50_000;
 
 const escapeXml = (text: string): string => text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&apos;');
 const XML_HEAD = '<?xml version="1.0" encoding="UTF-8"?>';

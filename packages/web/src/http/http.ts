@@ -18,13 +18,13 @@ export function withRequestId(request: Request): Readonly<{ request: Request; re
 }
 
 /** 基盤の失敗の HTTP の形 */
-export type Failure =
+type Failure =
   | Readonly<{ status: 503; code: 'unavailable'; retryAfterSec: number }>
   | Readonly<{ status: 503; code: 'not_configured' }>
   | Readonly<{ status: 500; code: 'internal' }>;
 
 /** 例外の分類を HTTP の形にする */
-export function failureOf(e: unknown): Failure {
+function failureOf(e: unknown): Failure {
   const c = classifyFailure(e);
   if (c.kind === 'transient') return { status: 503, code: 'unavailable', retryAfterSec: c.retryAfterSec };
   if (c.kind === 'config') return { status: 503, code: 'not_configured' };
@@ -32,9 +32,9 @@ export function failureOf(e: unknown): Failure {
 }
 
 /** `failureResponse` の本文を組み立てる関数に渡す値 */
-export type FailureBodyInput = Readonly<{ failure: Failure; requestId: string | undefined; error: unknown }>;
+type FailureBodyInput = Readonly<{ failure: Failure; requestId: string | undefined; error: unknown }>;
 
-export type FailureResponseOptions = {
+type FailureResponseOptions = {
   /** 相関の ID（`null` は相関の ID のない処理） */
   requestId?: string | null;
   /** ログと報告に添える項目（`requestId` と `status` はこの関数が入れる） */

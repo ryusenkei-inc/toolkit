@@ -19,10 +19,10 @@ export type WebhookParts = Readonly<{
 }>;
 
 /** 署名の形式に渡す値。本文はバイト列にしてある */
-export type WebhookMessageInput = Readonly<{ method: string; url: URL; subject: string; body: Uint8Array<ArrayBuffer>; timestamp: number }>;
+type WebhookMessageInput = Readonly<{ method: string; url: URL; subject: string; body: Uint8Array<ArrayBuffer>; timestamp: number }>;
 
 /** 署名する内容。配列はつないで1つにする */
-export type WebhookMessage = string | Uint8Array | readonly (string | Uint8Array)[];
+type WebhookMessage = string | Uint8Array | readonly (string | Uint8Array)[];
 
 /**
  * 署名の形式（使う側の値）
@@ -197,14 +197,8 @@ export async function verifyWebhookRequest(secret: WebhookSecrets | null | undef
 
 export {
   generateStandardWebhookSecret,
-  STANDARD_WEBHOOK_HEADERS,
   standardWebhookHeaders,
   standardWebhookSignature,
   verifyStandardWebhook,
   verifyStandardWebhookRequest,
-  type StandardWebhookOptions,
-  type StandardWebhookParts,
-  type StandardWebhookSecrets,
-  type StandardWebhookVerified,
-  type VerifyStandardWebhookOptions,
 } from './standard.ts';
