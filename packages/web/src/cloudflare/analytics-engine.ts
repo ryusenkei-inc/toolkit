@@ -4,7 +4,7 @@ import { indexOf, type IndexName, type CountQuery, type CountRow, type EventCoun
 /** Workers Analytics Engine の binding（使う部分だけの型。`@cloudflare/workers-types` に依存しない） */
 export type AnalyticsEngineDataset = { writeDataPoint(point: { blobs?: string[]; doubles?: number[]; indexes?: string[] }): void };
 
-export type AnalyticsEngineRecorderOptions = {
+type AnalyticsEngineRecorderOptions = {
   /** binding がないときの扱い。`ignore`（既定）は記録しない（手元の開発）、`error` は `ConfigError` を投げる */
   whenMissing?: 'ignore' | 'error';
   /** ない数の項目に入れる値（既定は0） */
@@ -42,7 +42,7 @@ export function analyticsEngineRecorder<B extends string, D extends string, I ex
   };
 }
 
-export type AnalyticsEngineCountsOptions = {
+type AnalyticsEngineCountsOptions = {
   /** アカウントの ID（未設定は `ConfigError`） */
   accountId: string | undefined;
   /** API トークン（権限は Account Analytics の読み込み。未設定は `ConfigError`） */

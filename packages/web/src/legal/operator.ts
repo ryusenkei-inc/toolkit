@@ -31,7 +31,7 @@ export type Operator = Readonly<{
 export type Contact = Readonly<{ email: string }> | Readonly<{ url: string; text?: string }>;
 
 /** 窓口のリンク。窓口がなければ運営者のメールアドレス */
-export const contactInline = (operator: Operator, contact: Contact | undefined): Exclude<Inline, string> =>
+const contactInline = (operator: Operator, contact: Contact | undefined): Exclude<Inline, string> =>
   !contact ? { email: operator.email } : 'email' in contact ? { email: contact.email } : { url: contact.url, text: contact.text ?? 'お問い合わせのフォーム' };
 
 /** 「〇〇（窓口）までご連絡ください」の段落の部品。フォームは「から」、メールは「まで」 */

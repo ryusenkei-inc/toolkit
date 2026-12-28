@@ -74,7 +74,7 @@ export type Tracer = {
   startSpan(name: string, options?: StartSpanOptions): Span;
 };
 
-export type LogTracerOptions = Readonly<{
+type LogTracerOptions = Readonly<{
   /** 新しいトレースを記録する割合（0〜1、既定は1） */
   sampleRate?: number;
 }>;

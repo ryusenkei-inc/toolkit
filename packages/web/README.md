@@ -10,7 +10,7 @@ pnpm add @ryusenkei/core @ryusenkei/web
 
 | Import | Contents |
 | --- | --- |
-| `@ryusenkei/web` | HTTP failure responses, the request ID, and CORS |
+| `@ryusenkei/web` | HTTP failure responses and the request ID |
 | `@ryusenkei/web/form` | Field declarations, sanitizing, validation |
 | `@ryusenkei/web/form/server` | The submission handler, its destinations (email, webhook, HTTP), and sign-in for submissions |
 | `@ryusenkei/web/form/client` | Submitting from the page |
@@ -25,7 +25,7 @@ pnpm add @ryusenkei/core @ryusenkei/web
 | `@ryusenkei/web/analytics` | Event recording and count ports, cookieless visitor keys, an in-memory store |
 | `@ryusenkei/web/analytics/client` | Sending events from the page with `sendBeacon` |
 | `@ryusenkei/web/seo` | Canonical URLs, meta tags, JSON-LD, sitemaps, `robots.txt` |
-| `@ryusenkei/web/cloudflare` | Workers bindings: Rate Limiting, Email Service, R2, Analytics Engine, and D1 stores |
+| `@ryusenkei/web/cloudflare` | Workers bindings: Rate Limiting, Email Service, R2, and Analytics Engine |
 | `@ryusenkei/web/turnstile` | Turnstile's server-side check |
 | `@ryusenkei/web/access` | Cloudflare Access authentication |
 | `@ryusenkei/web/oidc` | JWT verification for any OIDC provider |
@@ -64,28 +64,12 @@ export default {
 - The body has only the code and the request ID, never the error message or a setting name.
 - Every failure response has `cache-control: no-store` and `x-request-id`.
 - `withRequestId` keeps a well-formed incoming `x-request-id` and replaces a missing or malformed one with a UUID.
-- `failureOf(e)` gives `{ status, code }` without building a response.
 
 `failureResponse` options:
 
 - `requestId`: a string, or `null` for work without one. It goes into the body, the `x-request-id` header, and the report.
 - `context`: an `ErrorContext` for the log line and the report (`stage`, `method`, `path`, and any others such as a tenant ID). Its values are typed like log fields (`logId`, `logCode`, numbers, booleans).
 - `body`: builds the body from `{ failure, requestId, error }` when an API has its own error contract, for example `({ failure, requestId }) => ({ code: failure.code, requestId })`. The status and headers stay the same. The default body never carries the error message; with `body`, what goes in is up to you.
-
-### CORS
-
-`withCors(handler, { origins })` lets pages on other origins call a handler, for example a LIFF page posting JSON to a form handler on its own Worker:
-
-```ts
-import { withCors } from '@ryusenkei/web';
-
-const handle = withCors(submissionHandler({ forms: { survey }, destinations }), { origins: ['https://liff.example.com'] });
-```
-
-- `OPTIONS` from an allowed origin gets 204 with `access-control-allow-methods` (`methods`, default `POST`), `access-control-allow-headers` (`headers`, default `content-type`), and `access-control-max-age` (`maxAgeSec`, default 600). The handler is not called.
-- Other requests from an allowed origin go to the handler, and the response gets `access-control-allow-origin` and `access-control-expose-headers` (`exposeHeaders`, default `x-request-id` and `retry-after`).
-- A request or preflight whose `Origin` is not allowed gets 403 `{ "ok": false, "error": "forbidden_origin" }` without calling the handler. The request's own origin is always allowed, and requests without `Origin` (server to server) pass through.
-- Origins match exactly: `https://app.example.com`, without a trailing slash. Credentials (cookies) are not allowed.
 
 ## Forms (`@ryusenkei/web/form`)
 
@@ -209,13 +193,11 @@ submissionHandler({
 
 ### Sign-in, once per person, and a daily limit
 
-A LINE survey on a LIFF page, answered once per LINE user, at most 500 answers a day, stored in D1:
+A LINE survey on a LIFF page, answered once per LINE user, at most 500 answers a day, stored in D1. `submissionOnce` and `dailyQuota` are your implementations of the two ports below on your database:
 
 ```ts
-import { withCors } from '@ryusenkei/web';
 import { defineForm } from '@ryusenkei/web/form';
 import { jwtAuthenticator, submissionHandler, type Destination } from '@ryusenkei/web/form/server';
-import { d1DailyQuota, d1SubmissionOnce } from '@ryusenkei/web/cloudflare';
 import { lineIdTokenVerifier } from '@ryusenkei/web/oidc';
 
 const survey = defineForm({
@@ -233,16 +215,13 @@ export const handleSurvey = (env: Env) => {
       return { ok: true, value: null };
     },
   };
-  return withCors(
-    submissionHandler({
-      forms: { survey },
-      authenticator: jwtAuthenticator(lineIdTokenVerifier({ channelId: env.LINE_CHANNEL_ID })),
-      once: { store: d1SubmissionOnce(env.DB, { name: 'DB' }) },
-      quota: { store: d1DailyQuota(env.DB, { timeZone: 'Asia/Tokyo', name: 'DB' }), limit: 500 },
-      destinations: [answers],
-    }),
-    { origins: ['https://liff.example.com'] },
-  );
+  return submissionHandler({
+    forms: { survey },
+    authenticator: jwtAuthenticator(lineIdTokenVerifier({ channelId: env.LINE_CHANNEL_ID })),
+    once: { store: submissionOnce(env.DB) },
+    quota: { store: dailyQuota(env.DB, { timeZone: 'Asia/Tokyo' }), limit: 500 },
+    destinations: [answers],
+  });
 };
 ```
 
@@ -280,11 +259,10 @@ After a sign-in is verified (an ID token checked by your server or by another AP
 
 ```ts
 import { siteSessions } from '@ryusenkei/web/session';
-import { d1SessionStore } from '@ryusenkei/web/cloudflare';
 
 type Member = { memberId: string; rights: string[] };
 
-const sessions = siteSessions<Member>({ store: d1SessionStore(env.DB, { name: 'DB' }), secret: env.SESSION_SECRET });
+const sessions = siteSessions<Member>({ store: sessionStore(env.DB), secret: env.SESSION_SECRET });
 
 // after the sign-in is verified
 const { setCookie } = await sessions.issue(member.memberId, member, { replacing: request });
@@ -313,7 +291,7 @@ if (session.stale) {
 - `purge()` deletes expired sessions; call it from a scheduled job.
 - `data` must survive `JSON.stringify`. A missing `secret` throws `ConfigError` (`key: 'secret'`) when the cookie is first signed or read.
 
-`SessionStore` is the port (`insert`, `get`, `update`, `delete`, `deleteBySubject`, `deleteExpired`). `d1SessionStore` in `@ryusenkei/web/cloudflare` implements it on D1, and `memorySessionStore()` in memory for tests and local development. On Vercel, implement the port on your database. `cookieValue(request, name)` reads one cookie from a request.
+`SessionStore` is the port (`insert`, `get`, `update`, `delete`, `deleteBySubject`, `deleteExpired`). Implement the port on your database (`sessionStore` above); `memorySessionStore()` keeps sessions in memory for tests and local development. `cookieValue(request, name)` reads one cookie from a request.
 
 ## Invite codes (`@ryusenkei/web/invite`)
 
@@ -321,9 +299,8 @@ One-time codes that expire, such as an invite link that ties a member to their L
 
 ```ts
 import { invites } from '@ryusenkei/web/invite';
-import { d1InviteStore } from '@ryusenkei/web/cloudflare';
 
-const invite = invites({ store: d1InviteStore(env.DB, { name: 'DB' }), ttlMs: 7 * 24 * 60 * 60 * 1000 });
+const invite = invites({ store: inviteStore(env.DB), ttlMs: 7 * 24 * 60 * 60 * 1000 });
 
 const { code, expiresAt } = await invite.issue(projectId, memberId);
 const url = `https://example.com/join?code=${code}`;
@@ -339,7 +316,7 @@ await linkLineAccount(used.value.subject);
 - Codes are 32 random bytes in base64url (43 characters, URL-safe; `bytes` from 16 to 128). There are no short codes to type in, because a short code stored as a plain hash can be recovered by trying every value.
 - `issue(scope, subject, { ttlMs })` changes the lifetime of one code (default `ttlMs` is 7 days). `revoke(scope, subject)` deletes a subject's unused codes, for example before issuing a new one. `purge()` deletes expired codes, used or not.
 
-`InviteStore` is the port (`insert`, `find`, `use`, `revoke`, `deleteExpired`). `d1InviteStore` implements it on D1, and `memoryInviteStore()` in memory.
+`InviteStore` is the port (`insert`, `find`, `use`, `revoke`, `deleteExpired`). Implement it on your database (`inviteStore` above); `memoryInviteStore()` keeps invites in memory for tests and local development.
 
 ## Example: members who sign in with LINE
 
@@ -734,7 +711,7 @@ new Response(robotsTxt({ sitemaps: [`${origin}/sitemap.xml`] }), { headers: { 'c
 | `normalizeUrl(url, options)` | The URL without `www.` and without a trailing slash, keeping the query (`/` stays) |
 | `canonicalRedirect(request, options)` | A 301 to `normalizeUrl` when the URL differs, otherwise `null`. Only for GET and HEAD |
 | `metaTags(input)` | `HeadTag[]` (`{ tag: 'title', text }` or `{ tag: 'meta' \| 'link', attrs }`) for your framework's head component |
-| `metaTagsHtml(input)`, `headHtml(tags)` | The same as escaped HTML, one element per line |
+| `metaTagsHtml(input)` | The same as escaped HTML, one element per line |
 | `jsonLdText(data)`, `jsonLdScript(data)` | JSON for a `<script type="application/ld+json">` with `<` escaped, or the whole element |
 | `organizationJsonLd`, `websiteJsonLd`, `breadcrumbJsonLd`, `articleJsonLd`, `itemListJsonLd` | schema.org nodes. Undefined fields are left out. Other types are plain objects of type `JsonLd` |
 | `jsonLdGraph(nodes)` | One `@graph` from several nodes |
@@ -764,7 +741,7 @@ Keep pages out of search results with the `robots` meta tag, not `Disallow` in `
 
 ## Cloudflare Workers bindings (`@ryusenkei/web/cloudflare`)
 
-Cloudflare Workers bindings: the rate limiter, mail sender, and D1 stores for once-per-person and daily limits that `@ryusenkei/web/form` uses, file storage on R2 for `@ryusenkei/web/blob`, and the Analytics Engine adapters for `@ryusenkei/web/analytics`. The binding types are structural, so there is no dependency on `@cloudflare/workers-types`.
+Cloudflare Workers bindings: the rate limiter and mail sender that `@ryusenkei/web/form` uses, file storage on R2 for `@ryusenkei/web/blob`, and the Analytics Engine adapters for `@ryusenkei/web/analytics`. The binding types are structural, so there is no dependency on `@cloudflare/workers-types`.
 
 ### Usage
 
@@ -781,33 +758,15 @@ const files = r2BlobStore(env.FILES, { name: 'FILES' });
 | `cloudflareRateLimiter` | a `RateLimiter` from `@ryusenkei/web/form/server`: `limit(key)` → `rate_limited` over the limit | Rate Limiting (`ratelimits` in wrangler config; limit and period are set there). Counts are per Cloudflare location, not a strict global limit |
 | `cloudflareMailer` | a `Mailer` from `@ryusenkei/web/mail` | Email Service (`send_email`). The sender domain must be onboarded to Email Sending |
 | `r2BlobStore` | a `BlobStore` from `@ryusenkei/web/blob` | R2 (`r2_buckets`). R2 needs the length of a stream, so read a body of unknown length into an `ArrayBuffer` first |
-| `d1SubmissionOnce(binding, { table? })` | a `SubmissionOnce` from `@ryusenkei/web/form/server` | D1 (`d1_databases`). An insert into a `(scope, subject)` primary key, so one of several concurrent claims wins |
-| `d1DailyQuota(binding, { timeZone, table? })` | a `DailyQuota` | D1. One upsert per `take`, so concurrent submissions can't pass the limit. One row per key and day; old days are kept |
-| `d1SessionStore(binding, { table? })` | a `SessionStore` from `@ryusenkei/web/session` | D1. Keyed by the hash of the session ID |
-| `d1InviteStore(binding, { table? })` | an `InviteStore` from `@ryusenkei/web/invite` | D1. Redeeming is one `UPDATE … RETURNING`, so one of several concurrent redeems wins |
 | `analyticsEngineRecorder(binding, schema)` | an `EventRecorder` | Analytics Engine (`analytics_engine_datasets`). Fields go to `blob1`… and `double1`… in schema order, `index` to `index1` (queried as `index1` when it is a field name) |
 | `analyticsEngineCounts(schema, { accountId, token, dataset })` | an `EventCounts` | None: the SQL API over HTTP, with an API token that can read Account Analytics |
 
 Each adapter takes `{ name }`, the binding's name in your wrangler config, which goes into the `key` of the `ConfigError` for a missing binding (default `binding`).
 
-The D1 adapters don't create their tables. Put the SQL from `submissionOnceTableSql()`, `dailyQuotaTableSql()`, `sessionTableSql()`, and `inviteTableSql()` (table names `submission_once`, `daily_quota`, `site_sessions`, and `invite_codes`, or the name you pass to both the function and `table`) into a D1 migration:
-
-```sql
-CREATE TABLE IF NOT EXISTS submission_once (scope TEXT NOT NULL, subject TEXT NOT NULL, claimed_at INTEGER NOT NULL, PRIMARY KEY (scope, subject));
-CREATE TABLE IF NOT EXISTS daily_quota (key TEXT NOT NULL, day TEXT NOT NULL, count INTEGER NOT NULL, PRIMARY KEY (key, day));
-CREATE TABLE IF NOT EXISTS site_sessions (key TEXT PRIMARY KEY, subject TEXT NOT NULL, data TEXT NOT NULL, created_at INTEGER NOT NULL, refreshed_at INTEGER NOT NULL, expires_at INTEGER NOT NULL);
-CREATE INDEX IF NOT EXISTS site_sessions_subject ON site_sessions (subject);
-CREATE INDEX IF NOT EXISTS site_sessions_expires_at ON site_sessions (expires_at);
-CREATE TABLE IF NOT EXISTS invite_codes (key TEXT PRIMARY KEY, scope TEXT NOT NULL, subject TEXT NOT NULL, created_at INTEGER NOT NULL, expires_at INTEGER NOT NULL, used_at INTEGER);
-CREATE INDEX IF NOT EXISTS invite_codes_subject ON invite_codes (scope, subject);
-CREATE INDEX IF NOT EXISTS invite_codes_expires_at ON invite_codes (expires_at);
-```
-
 ### Errors
 
 - A missing binding throws `ConfigError` when the adapter is first used, so a misconfigured deploy answers 503 `not_configured`.
-- A Rate Limiting, R2, or D1 binding failure throws `TransientError`. Deleting many R2 keys is split into requests of 1,000 keys (R2's limit).
-- A D1 table name other than letters, digits, and `_` throws `UsageError` (`invalid_table`), and a wrong `timeZone` throws `UsageError` (`invalid_time_zone`), both when the adapter is created.
+- A Rate Limiting or R2 binding failure throws `TransientError`. Deleting many R2 keys is split into requests of 1,000 keys (R2's limit).
 - `analyticsEngineRecorder` never throws into the request: a write failure is logged as `analytics_write_failed` and ignored. A missing number is written as `0` (`missingDouble` changes it).
 - `analyticsEngineCounts` corrects for sampling with `SUM(_sample_interval)`. `distinct` is not corrected and reads low once Analytics Engine samples. It reads 10,000 rows per call.
   - A 429 or 5xx throws `TransientError`. A 401 or 403, a missing `accountId` or `token`, or a malformed `dataset` throws `ConfigError`.
@@ -885,7 +844,7 @@ if (!user.ok) return new Response(null, { status: 401 });
 
 - `header`: where the token is read (default `cf-access-jwt-assertion`). An array is tried in order and the first header with a value is used. `authorization` takes the `Bearer <token>` form only.
 
-The result is an `Identity`:
+The result is an identity:
 
 | `kind` | When | `subject` | `email` |
 | --- | --- | --- | --- |

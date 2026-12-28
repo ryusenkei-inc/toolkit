@@ -15,7 +15,7 @@ export type Retention = (Readonly<{ days: number }> | Readonly<{ months: number 
   Readonly<{ erasedOn?: 'account_deletion' }>;
 
 /** 集める情報 */
-export type CollectedItem = Readonly<{
+type CollectedItem = Readonly<{
   /** 情報の名前（例: 「お問い合わせの内容」） */
   name: string;
   /** 取得の方法（例: 「お問い合わせのフォーム」） */
@@ -45,7 +45,7 @@ export type ExternalService = Readonly<{
  * 閲覧の記録（サイトのサーバーやアクセス解析で、閲覧したページなどを記録する）
  * - 保管期間は `collected` に同じ名前の項目で書く
  */
-export type AccessLog = Readonly<{
+type AccessLog = Readonly<{
   /** 記録する情報（例: 「閲覧したページ」「日付」） */
   items: readonly string[];
   purposes: readonly string[];
@@ -59,7 +59,7 @@ export type AccessLog = Readonly<{
  * 外部のサービスの API で取得する利用者のデータ（OAuth で接続したアカウントのデータなど）。サービスごとに1つの条を出す
  * - 取得する情報の一覧と保管期間の条にも載せる場合は、`collected` に別に書く
  */
-export type ConnectedService = Readonly<{
+type ConnectedService = Readonly<{
   /** サービスの名前。条の題名と本文で「〇〇のユーザーデータ」と呼ぶ（例: 「Google」） */
   name: string;
   /** 取得に使う API の名前（例: 「Google API」） */

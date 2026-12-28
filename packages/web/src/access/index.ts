@@ -7,7 +7,7 @@ import { jwtFromRequest, jwtVerifier, type JwtAlgorithm, type JwtClaims } from '
  * - `service`: Access のサービストークン（機械からの呼び出し）。`subject` は `service:<クライアントの ID>`
  * - `claims`: 検証を通った JWT のクレームのすべて
  */
-export type Identity = Readonly<{ kind: 'user' | 'service'; subject: string; email: string | undefined; groups: readonly string[]; claims: JwtClaims }>;
+type Identity = Readonly<{ kind: 'user' | 'service'; subject: string; email: string | undefined; groups: readonly string[]; claims: JwtClaims }>;
 
 export type AccessOptions = {
   /** Cloudflare One のチーム名（`<team>.cloudflareaccess.com` の `<team>`） */

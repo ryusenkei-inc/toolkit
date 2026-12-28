@@ -1,6 +1,5 @@
 // 招待のコード: 1回だけ使える、期限つきのコードの発行と照合。置き場所のポートとメモリの実装
 // - 置き場所に保存するのはコードのハッシュだけ。コードは発行のときに1回だけ返す
-// - D1 のアダプターは `@ryusenkei/web/cloudflare` の `d1InviteStore`
 import { err, ok, UsageError, type Result } from '@ryusenkei/core';
 import { isTokenShaped, randomToken, sha256Hex } from '../internal/secret.ts';
 
@@ -9,7 +8,7 @@ export type InviteRecord = Readonly<{ scope: string; subject: string; createdAt:
 
 /**
  * 招待の置き場所のポート
- * - 実装: `@ryusenkei/web/cloudflare` の `d1InviteStore`、`memoryInviteStore`
+ * - 実装: `memoryInviteStore`
  * - `key` は scope とコードのハッシュ。置き場所はコードを知らない
  * - `use` は、未使用で期限 `expiresAt` が `at` より後のときだけ `usedAt` を入れて記録を返し、ほかは `null`。同時の照合でも1つだけが成功する
  * - 置き場所の障害は `TransientError`、設定の不足は `ConfigError` を投げる
@@ -25,10 +24,10 @@ export type InviteStore = Readonly<{
 }>;
 
 /** 照合の失敗。`not_found` はない（形の誤り、別の scope を含む）、`expired` は期限切れ、`used` は使用済み */
-export type InviteError = 'not_found' | 'expired' | 'used';
+type InviteError = 'not_found' | 'expired' | 'used';
 
 /** 照合を通った招待 */
-export type Invite = Readonly<{ scope: string; subject: string; expiresAt: number }>;
+type Invite = Readonly<{ scope: string; subject: string; expiresAt: number }>;
 
 export type InvitesOptions = {
   store: InviteStore;

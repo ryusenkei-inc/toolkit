@@ -23,7 +23,7 @@ export type EnvContext = {
   run: (args: string[], extra?: EnvValues) => number;
 };
 
-export type EnvConfig = {
+type EnvConfig = {
   /** リポのルート（`.env` の場所）。`new URL('..', import.meta.url)` など */
   root: string | URL;
   /** 変数ごとの配信先（配信しない変数は空配列） */
@@ -97,7 +97,7 @@ export function wranglerEnv(values: EnvValues, tokenVar = 'CF_DEPLOY_TOKEN'): En
 }
 
 /** 読む `.env`。`from` は作業ツリーのルートのものか、本体のチェックアウトのものか */
-export type EnvFile = { path: string; from: 'worktree' | 'main' };
+type EnvFile = { path: string; from: 'worktree' | 'main' };
 
 const gitCommonDirOf = (cwd: string): string | null => execOutputSync('git', ['rev-parse', '--git-common-dir'], { cwd, stdio: ['ignore', 'pipe', 'ignore'] });
 

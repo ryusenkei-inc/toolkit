@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { acquireDeployLock, DEFAULT_STALE_MS, DeployLockHeldError, lockStateOf, withDeployLock, type LockStore, type StoredLock } from './lock.ts';
-import { gcsLockStore, r2LockStore, signS3Request } from './lock-stores.ts';
+import { r2LockStore, signS3Request } from './lock-stores.ts';
 
 /** メモリのロックの置き場所（版は書くたびに増える数） */
 function memoryStore(initial?: string): LockStore & { stored: StoredLock | null; writes: number } {
@@ -167,27 +167,11 @@ describe('アダプター', () => {
     expect(weak.calls[1]!.headers['if-match']).toBe('"old"');
   });
 
-  it('GCS: generation を版にし、作るときは ifGenerationMatch=0', async () => {
-    const { calls, fetcher } = recorder((c) =>
-      c.method === 'GET' ? new Response(null, { status: 404 }) : c.method === 'POST' ? Response.json({ generation: '17' }) : new Response(null, { status: 204 }),
-    );
-    const store = gcsLockStore({ bucket: 'state', key: 'deploy.lock', accessToken: () => 'tok', fetch: fetcher });
-    expect(await store.read()).toBeNull();
-    expect(calls[0]!.url).toBe('https://storage.googleapis.com/storage/v1/b/state/o/deploy.lock?alt=media');
-    expect(await store.write('{}', null)).toBe('17');
-    expect(calls[1]!.url).toBe('https://storage.googleapis.com/upload/storage/v1/b/state/o?uploadType=media&name=deploy.lock&ifGenerationMatch=0');
-    expect(calls[1]!.headers.authorization).toBe('Bearer tok');
-    await store.remove();
-    expect(store.removeRequest()).toEqual({ url: 'https://storage.googleapis.com/storage/v1/b/state/o/deploy.lock', method: 'DELETE', headers: { authorization: 'Bearer tok' } });
-  });
-
   it('失敗の分類: 401・403 は ConfigError、接続の失敗と 429・5xx は TransientError、ほかは UsageError', async () => {
     const store = (reply: () => Promise<Response>) => r2LockStore({ accountId: 'acc', bucket: 'b', key: 'k', credentials: { accessKeyId: 'id', secretAccessKey: 's' }, fetch: reply as unknown as typeof fetch });
     await expect(store(async () => new Response('denied', { status: 403 })).read()).rejects.toMatchObject({ name: 'ConfigError' });
     await expect(store(async () => new Response(null, { status: 503 })).read()).rejects.toMatchObject({ name: 'TransientError' });
     await expect(store(() => Promise.reject(new TypeError('offline'))).read()).rejects.toMatchObject({ name: 'TransientError' });
     await expect(store(async () => new Response('bad', { status: 400 })).write('{}', null)).rejects.toMatchObject({ name: 'UsageError', code: 'lock_write_failed' });
-    const gcs = gcsLockStore({ bucket: 'b', key: 'k', accessToken: () => 't', fetch: (async () => new Response(null, { status: 401 })) as unknown as typeof fetch });
-    await expect(gcs.remove()).rejects.toMatchObject({ name: 'ConfigError' });
   });
 });

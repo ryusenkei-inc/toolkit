@@ -68,7 +68,7 @@ export class UsageError extends Error {
 }
 
 /** 例外の分類（HTTP に限らず、キューやスケジュールの処理でも使う） */
-export type FailureKind = Readonly<{ kind: 'transient'; retryAfterSec: number }> | Readonly<{ kind: 'config' }> | Readonly<{ kind: 'unknown' }>;
+type FailureKind = Readonly<{ kind: 'transient'; retryAfterSec: number }> | Readonly<{ kind: 'config' }> | Readonly<{ kind: 'unknown' }>;
 
 const flag = (e: unknown, key: 'retryable' | 'overloaded') => typeof e === 'object' && e !== null && (e as Record<string, unknown>)[key] === true;
 const nameOf = (e: unknown) => (typeof e === 'object' && e !== null ? (e as { name?: unknown }).name : undefined);

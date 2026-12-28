@@ -2,7 +2,7 @@
 // - R2 のアダプターは `@ryusenkei/web/cloudflare` の `r2BlobStore`
 
 /** 保存した実体。本文は1回だけ読める（ストリームのため）。`contentType` は保存のときの種類で、なければ `null` */
-export type StoredBlob = Readonly<{ body: ReadableStream<Uint8Array>; contentType: string | null; size: number }>;
+type StoredBlob = Readonly<{ body: ReadableStream<Uint8Array>; contentType: string | null; size: number }>;
 
 export type BlobBody = string | ArrayBuffer | ArrayBufferView | ReadableStream<Uint8Array>;
 

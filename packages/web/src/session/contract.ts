@@ -1,4 +1,4 @@
-// SessionStore の契約の試験（メモリの実装と D1 のアダプターで同じ試験を回す）。ビルドに含めない
+// SessionStore の契約の試験（実装ごとに同じ試験を回す）。ビルドに含めない
 import { describe, expect, it } from 'vitest';
 import type { SessionStore, StoredSession } from './index.ts';
 

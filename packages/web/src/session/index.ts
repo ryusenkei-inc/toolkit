@@ -1,7 +1,6 @@
 // サイトのセッション: 署名つきの Cookie と、置き場所のポート、メモリの実装
 // - ログインの照合（ID トークンなど）の結果でサイトのドメインの Cookie を発行し、照合の結果（権利など）を短い時間キャッシュする
 // - Cookie はセッションの ID と HMAC の署名だけを持ち、置き場所には ID のハッシュだけを保存する
-// - D1 のアダプターは `@ryusenkei/web/cloudflare` の `d1SessionStore`
 import { ConfigError, err, ok, UsageError, type Result } from '@ryusenkei/core';
 import { decodeBytes, encodeBytes } from '../internal/encoding.ts';
 import { isTokenShaped, randomToken, sha256Hex } from '../internal/secret.ts';
@@ -11,7 +10,7 @@ export type StoredSession = Readonly<{ subject: string; data: string; createdAt:
 
 /**
  * セッションの置き場所のポート
- * - 実装: `@ryusenkei/web/cloudflare` の `d1SessionStore`、`memorySessionStore`
+ * - 実装: `memorySessionStore`
  * - `key` は Cookie のセッションの ID のハッシュ。置き場所は Cookie の値を知らない
  * - `update` は行があるときだけ書き換え、なければ `false`（失効と同時の書き換えで、失効したセッションを戻さないため）
  * - 置き場所の障害は `TransientError`、設定の不足は `ConfigError` を投げる
@@ -32,12 +31,12 @@ export type SessionStore = Readonly<{
  * - `id`: 置き場所のキー（Cookie の値ではない）
  * - `stale`: 最後の照合から `refreshAfterMs` が過ぎた。照合し直して `refresh` に渡す
  */
-export type SiteSession<T> = Readonly<{ id: string; subject: string; data: T; createdAt: number; refreshedAt: number; expiresAt: number; stale: boolean }>;
+type SiteSession<T> = Readonly<{ id: string; subject: string; data: T; createdAt: number; refreshedAt: number; expiresAt: number; stale: boolean }>;
 
 /** セッションを読めない理由。`no_session` は Cookie がない、`invalid_session` は署名の誤り、期限切れ、失効（Cookie を消す） */
-export type SessionError = 'no_session' | 'invalid_session';
+type SessionError = 'no_session' | 'invalid_session';
 
-export type SessionCookieOptions = Readonly<{
+type SessionCookieOptions = Readonly<{
   /** Cookie の名前（既定は `__Host-session`。`__Host-` は `Secure`・`Path=/`・`Domain` なしを強制する） */
   name?: string;
   /** サブドメインと共有するときの `Domain`（`__Host-` の名前とは使えない） */

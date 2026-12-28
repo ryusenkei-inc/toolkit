@@ -18,9 +18,9 @@ export type UrlCheck = Readonly<{
   requestHeaders?: Readonly<Record<string, string>>;
 }>;
 
-export type UrlCheckResult = Readonly<{ url: string; ok: boolean; status?: number; problems: readonly string[] }>;
+type UrlCheckResult = Readonly<{ url: string; ok: boolean; status?: number; problems: readonly string[] }>;
 
-export type CheckUrlsOptions = Readonly<{
+type CheckUrlsOptions = Readonly<{
   /** 試す回数（既定は1） */
   attempts?: number;
   /** 試し直すまでの間（ミリ秒、既定は5000） */
@@ -34,7 +34,7 @@ export type CheckUrlsOptions = Readonly<{
 const REDIRECTS = [301, 302, 307, 308];
 
 /** 1つの URL を1回確かめる */
-export async function checkUrl(check: UrlCheck, options: Pick<CheckUrlsOptions, 'fetch' | 'timeoutMs'> = {}): Promise<UrlCheckResult> {
+async function checkUrl(check: UrlCheck, options: Pick<CheckUrlsOptions, 'fetch' | 'timeoutMs'> = {}): Promise<UrlCheckResult> {
   const fetcher = options.fetch ?? fetch;
   const problems: string[] = [];
   let res: Response;

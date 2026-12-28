@@ -11,7 +11,7 @@ export type R2BucketBinding = {
   delete(keys: string | string[]): Promise<void>;
 };
 
-export type R2BlobStoreOptions = Readonly<{
+type R2BlobStoreOptions = Readonly<{
   /** binding の名前（`ConfigError` の `key` に入れる） */
   name?: string;
 }>;

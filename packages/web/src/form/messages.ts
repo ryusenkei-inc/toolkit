@@ -3,7 +3,7 @@ import type { FieldErrorCode } from './index.ts';
 import type { SubmissionErrorCode } from './client.ts';
 
 /** 標準の文言を持つコード（項目の検査、フォームの選択の誤り、受け取りの処理の結果、通信の失敗） */
-export type FormMessageCode = FieldErrorCode | 'unknown_form' | SubmissionErrorCode | 'network';
+type FormMessageCode = FieldErrorCode | 'unknown_form' | SubmissionErrorCode | 'network';
 
 /** 標準の文言（日本語）。`{max}` などは `params` の値に置き換える */
 export const FORM_MESSAGES_JA: Readonly<Record<FormMessageCode, string>> = {
@@ -35,7 +35,7 @@ export const FORM_MESSAGES_JA: Readonly<Record<FormMessageCode, string>> = {
 /** 文言の上書き（製品ごとの言い回し、`refine` の独自のコード） */
 export type FormMessages = Readonly<Partial<Record<string, string>>>;
 
-export type FormMessageOptions = Readonly<{
+type FormMessageOptions = Readonly<{
   /** 文言に差し込む値（`{max}` など） */
   params?: Problem['params'];
   /** 文言の上書き */

@@ -27,14 +27,14 @@ export type AdProgram = Readonly<{
  * - `position`: `top` はページの冒頭、`after_title` はタイトルの直後、`near_link` は広告のリンクや枠の近く
  *   `both` はページの冒頭と広告のリンクや枠の近く
  */
-export type AdLabeling = Readonly<{ label: string; position: 'top' | 'after_title' | 'near_link' | 'both' }>;
+type AdLabeling = Readonly<{ label: string; position: 'top' | 'after_title' | 'near_link' | 'both' }>;
 
 /**
  * 掲載することがある広告の種類と、その表記（「広告の種類と表示」の条）
  * - `kind`: プログラムの種類に加え、`provided` は製品やサービスの無償の提供を受けた記事
  * - `namesSource`: 表記に加えて、広告主や提供元の名前を出す
  */
-export type AdType = AdLabeling & Readonly<{ kind: AdProgram['kind'] | 'provided'; namesSource?: boolean }>;
+type AdType = AdLabeling & Readonly<{ kind: AdProgram['kind'] | 'provided'; namesSource?: boolean }>;
 
 export type AdDisclosureDeclaration = Readonly<{
   /** 対象（例: 「〇〇のウェブサイト」） */
