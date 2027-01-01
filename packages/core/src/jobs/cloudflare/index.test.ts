@@ -1,14 +1,17 @@
+import { AsyncLocalStorage } from 'node:async_hooks';
 import { describe, expect, it } from 'vitest';
 import { StepFailure, StepWait, type WorkflowDefinition, workflowTable } from '../types.ts';
 import { type CloudflareStep, cloudflareWorkflows, runCloudflareWorkflow, type WorkflowBinding } from './index.ts';
 
-/* Cloudflare の手順の振る舞いの写し: 戻り値を名前で保存し、設定の回数まで再試行し、使い切ると例外の文だけを投げ直す */
+/* Cloudflare の手順の振る舞いの写し: 戻り値を名前で保存し、設定の回数まで再試行し、使い切ると例外の文だけを投げ直す
+   - 手順の関数は、呼んだ側の AsyncLocalStorage の文脈でなく、エンジンを作った時点の文脈で流す（本物は呼んだ側の文脈を引き継がない） */
 class Evicted extends Error {}
 
 function fakeEngine(options: { evictAt?: string } = {}) {
   const results = new Map<string, string>();
   const sleeps: string[] = [];
   const attempts = new Map<string, number>();
+  const engineContext = AsyncLocalStorage.snapshot();
   const step: CloudflareStep = {
     do: async <T,>(name: string, config: Parameters<CloudflareStep['do']>[1], run: () => Promise<T>): Promise<T> => {
       const saved = results.get(name);
@@ -20,7 +23,7 @@ function fakeEngine(options: { evictAt?: string } = {}) {
       for (let attempt = 0; ; attempt++) {
         attempts.set(name, (attempts.get(name) ?? 0) + 1);
         try {
-          const value = await run();
+          const value = await engineContext(run);
           results.set(name, JSON.stringify(value));
           return value;
         } catch (e) {
@@ -56,6 +59,20 @@ describe('runCloudflareWorkflow', () => {
     await expect(runWith([definition], engine.step, ctx, 'copy')).rejects.toBeInstanceOf(Evicted);
     await runWith([definition], engine.step, ctx, 'copy');
     expect(ctx.log).toEqual(['a', 'b', 'c']);
+  });
+
+  it('手順の関数を、step.do を呼んだ時点の AsyncLocalStorage の文脈で流すこと', async () => {
+    const storage = new AsyncLocalStorage<string>();
+    const seen: (string | undefined)[] = [];
+    const definition: WorkflowDefinition<null, Context> = {
+      name: 'scoped',
+      run: async (step) => {
+        await step.do('a', async () => (seen.push(storage.getStore()), null));
+        await step.do('b', async () => (seen.push(storage.getStore()), null), { retries: { limit: 1 } });
+      },
+    };
+    await runCloudflareWorkflow(workflowTable([definition]), event('scoped'), fakeEngine().step, (_input, run) => storage.run('caller', () => run({ log: [] })));
+    expect(seen).toEqual(['caller', 'caller']);
   });
 
   it('StepWait は Cloudflare の再試行に渡さず、待ってから次の名前の手順で実行し直すこと', async () => {
