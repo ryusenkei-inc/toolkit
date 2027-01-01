@@ -180,7 +180,8 @@ Reading (`parseCsv(text, { delimiter })`):
 
 - A leading BOM is removed. Rows may end in `
 `, `
-`, or ``, and the last one may have no line break.
+`, or `
+`, and the last one may have no line break.
 - Quoted values give back delimiters, line breaks, and `""`. A `"` inside an unquoted value is kept, as spreadsheets do.
 - An empty line is `['']`, and rows aren't padded to the same length; check the columns yourself.
 - An unclosed quote (`unterminated_quote`) or text after a closing quote (`invalid_quote`) fails with the line number (from 1, counting line breaks inside quotes).
@@ -198,6 +199,8 @@ The interface is independent of the runtime. `@ryusenkei/core/jobs/cloudflare` r
 | --- | --- |
 | `@ryusenkei/core/jobs` | `Step`, `WorkflowDefinition`, `workflowTable`, `Within`, `Workflows`, `StepWait`, `StepFailure`, and `localWorkflows` |
 | `@ryusenkei/core/jobs/cloudflare` | `runCloudflareWorkflow` (call it from a `WorkflowEntrypoint`) and `cloudflareWorkflows` (start, cancel, and read instances through a Workflow binding) |
+
+A step runs in the `AsyncLocalStorage` context of the `step.do` call (`withLogContext` and the spans of `@ryusenkei/core/trace`), not in the context Cloudflare runs it in. `@ryusenkei/core/jobs/cloudflare` imports `node:async_hooks`, so enable the `nodejs_als` or `nodejs_compat` compatibility flag.
 
 ### Writing a job
 

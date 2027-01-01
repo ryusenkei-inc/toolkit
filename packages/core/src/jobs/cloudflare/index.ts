@@ -1,10 +1,15 @@
+// AsyncLocalStorage の型だけを `@types/node` から読む（出力の型定義には残らない）
+/// <reference types="node" />
+import { AsyncLocalStorage } from 'node:async_hooks';
 import { log, logCode, logId } from '../../index.ts';
 import { assertWorkflowId, DEFAULT_RETRIES, failureCode, isFinalFailure, type Json, type Retries, retriesOf, type StartInput, type Step, StepFailure, type StepOptions, StepWait, type WorkflowState, type Within, type Workflows, type WorkflowTable } from '../types.ts';
 
 /* Cloudflare Workflows の実装
    - 1つの WorkflowEntrypoint のクラスが全部の宣言を受け、インスタンスの入力 { name, payload } の name で宣言を引く
    - 手順の戻り値は封筒 { value } | { wait } | { fail } で保存する。StepWait と再試行しない失敗を Cloudflare の再試行に渡さないため
-   - 再試行する失敗は、コードを文にした Error で投げ直す（Cloudflare は例外の文だけを run に戻すため） */
+   - 再試行する失敗は、コードを文にした Error で投げ直す（Cloudflare は例外の文だけを run に戻すため）
+   - 手順の関数は、Cloudflare が呼ぶため、呼んだ側の AsyncLocalStorage の文脈を失う。呼んだ時点の文脈を取り、その文脈で流す
+   - AsyncLocalStorage は `node:async_hooks`。Workers は互換のフラグ `nodejs_als` か `nodejs_compat` が要る */
 
 /** Cloudflare の手順の設定（WorkflowStepConfig の使う部分） */
 type CloudflareStepConfig = Readonly<{ retries: Readonly<{ limit: number; delay: number; backoff: 'constant' | 'linear' | 'exponential' }> }>;
@@ -40,11 +45,12 @@ function cloudflareStep(step: CloudflareStep, input: StartInput): Step {
   return {
     do: async <T extends Json>(name: string, run: () => Promise<T>, options?: StepOptions): Promise<T> => {
       const config = configOf(retriesOf(options));
+      const inCallerContext = AsyncLocalStorage.snapshot();
       for (let turn = 0; ; turn++) {
         const key = turn === 0 ? name : `${name}#${turn}`;
         const result = await step.do<Envelope>(key, config, async () => {
           try {
-            return { value: await run() };
+            return { value: await inCallerContext(run) };
           } catch (e) {
             if (e instanceof StepWait) return { wait: e.waitMs };
             const code = failureCode(e);
